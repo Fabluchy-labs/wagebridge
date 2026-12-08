@@ -52,6 +52,16 @@ Verify the asset issuer, conversion rate, destination address, amount and networ
 
 See [ROADMAP.md](./ROADMAP.md) for planned backend, security, compliance and production-readiness work. See [CONTRIBUTING.md](./CONTRIBUTING.md) for contribution guidance.
 
+## Contributing
+
+Contributions are welcome! You can help improve WageBridge through bug fixes, testing, accessibility improvements, documentation and new features.
+
+- "Browse open issues" (https://github.com/Fabluchy-labs/wagebridge/issues)
+- "Read the contribution guide" (./CONTRIBUTING.md)
+- "Review the project roadmap" (./ROADMAP.md)
+
+Please read the contribution guide before submitting a pull request.
+
 ## License
 
 Apache License 2.0. See [LICENSE](./LICENSE).
