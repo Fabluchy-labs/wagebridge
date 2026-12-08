@@ -1,0 +1,13 @@
+{
+  "name": "wagebridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Payroll management MVP with Stellar Testnet payment support.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
