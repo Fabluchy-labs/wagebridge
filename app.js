@@ -1,5 +1,6 @@
 import { Horizon, Networks, Asset, Operation, TransactionBuilder, BASE_FEE } from "https://esm.sh/@stellar/stellar-sdk@13.3.0";
 import * as Freighter from "https://esm.sh/@stellar/freighter-api@5.0.0";
+import { calculatePayroll, formatNaira } from "./payroll.js";
 
 const STORAGE_KEY = "wagebridge.workspace.v1";
 const state = loadState();
@@ -18,12 +19,6 @@ function loadState() {
   } catch { return { employees: [], batches: [], payments: [], settings: { assetCode: "USDC", issuer: "" } }; }
 }
 function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-export function calculatePayroll(employees) {
-  return employees.filter(e => e.active !== false).reduce((sum, employee) => sum + Math.max(0, Number(employee.salary) || 0), 0);
-}
-export function formatNaira(amount) {
-  return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", minimumFractionDigits: 2 }).format(Number(amount) || 0);
-}
 function escapeHtml(value="") {
   return String(value).replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
 }
@@ -99,7 +94,7 @@ async function sendTestnetPayment(employee, batch) {
   if (!connectedAddress) { toast("Connect your Freighter wallet first."); return; }
   if (!validPublicKey(employee.wallet || "")) { toast("This employee needs a valid Stellar public wallet address."); return; }
   const issuer = state.settings.issuer.trim();
-  const code = state.settings.assetCode.trim().toUpperCase();
+  const code = (batch.assetCode || state.settings.assetCode).trim().toUpperCase();
   if (code !== "XLM" && !validPublicKey(issuer)) { toast("Add a valid Testnet asset issuer in Settings first."); return; }
   if (!/^[A-Z0-9]{1,12}$/.test(code)) { toast("Asset code must contain 1–12 letters or numbers."); return; }
   const rate = Number(document.querySelector("#exchange-rate").value);
@@ -163,7 +158,7 @@ document.querySelector("#record-payroll").addEventListener("click", () => {
   state.batches.push(batch); persist(); render();
   toast("Payroll batch recorded. Open Payment history to submit employee payments.");
   const rows=document.querySelector("#payment-rows");
-  const batchRows=employees.map(employee=>({ id:crypto.randomUUID(), employeeName:employee.name, amount:formatNaira(employee.salary), assetCode:batch.assetCode, status:"PENDING", txHash:"", createdAt:batch.createdAt, batchPeriod:period, employeeId:employee.id, batchId:batch.id }));
+  const batchRows=employees.map(employee=>({ id:crypto.randomUUID(), employeeName:employee.name, amount:"Awaiting conversion", assetCode:batch.assetCode, status:"PENDING", txHash:"", createdAt:batch.createdAt, batchPeriod:period, employeeId:employee.id, batchId:batch.id }));
   state.payments.push(...batchRows); persist(); renderPayments();
   const paySection=document.querySelector("#view-payments");
   if(paySection) {
