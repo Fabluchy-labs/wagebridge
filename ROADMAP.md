@@ -1,42 +1,39 @@
 # WageBridge Roadmap
 
-WageBridge aims to make payroll and freelancer payments easier to manage for African businesses using the Stellar network.
+## Delivered in the current MVP branch
 
-This roadmap describes the planned development of the project. Features are not considered complete until they have been implemented and tested.
+- [x] Browser-based payroll dashboard.
+- [x] Employee create, edit, search and remove workflows.
+- [x] Monthly payroll totals and batch recording.
+- [x] Payment history and CSV export.
+- [x] Local browser persistence for demo data.
+- [x] Stellar Testnet payment construction and Freighter signing flow.
+- [x] Configurable asset issuer and manual conversion-rate input.
+- [x] Basic payroll calculation tests.
 
-## Phase 1: Project Foundation
-- [x] Create the GitHub repository.
-- [x] Add project documentation.
-- [x] Add an open-source licence.
-- [ ] Define the application architecture.
-- [ ] Set up the development environment.
+## Reliable business application
 
-## Phase 2: Core Application
-- [ ] Build the initial user interface.
-- [ ] Create employer accounts.
-- [ ] Create employee and freelancer profiles.
-- [ ] Develop payroll management features.
-- [ ] Develop payment request functionality.
+- [ ] Backend API and persistent database.
+- [ ] Employer registration, authentication and organization workspaces.
+- [ ] Role-based access controls and audit logs.
+- [ ] Employee import, bulk editing and payroll approval workflow.
+- [ ] Configurable pay schedules, deductions, tax and pension rules by jurisdiction.
+- [ ] Payroll receipts and downloadable payslips.
 
-## Phase 3: Stellar Integration
-- [ ] Connect to Stellar Testnet.
-- [ ] Implement test USDC payment functionality.
-- [ ] Track payment transactions.
-- [ ] Generate payment receipts.
-- [ ] Add payment verification tests.
+## Payments and security
 
-## Phase 4: Testing and Security
-- [ ] Write automated tests.
-- [ ] Review payment security.
-- [ ] Test user permissions.
-- [ ] Improve documentation.
+- [ ] Automated integration tests against Stellar Testnet.
+- [ ] Verify submitted transactions and reconcile payments after network confirmation.
+- [ ] Support payment retries, idempotency and partial batch failures.
+- [ ] Add verified asset registry and safer exchange-rate sourcing.
+- [ ] Independent security review and threat modelling.
+- [ ] Secure handling of employee personal data and regulatory assessment.
 
-## Phase 5: Community and Growth
-- [ ] Welcome community contributors.
-- [ ] Create beginner-friendly issues.
-- [ ] Collect community feedback.
-- [ ] Prepare for a public testnet demonstration.
+## Production readiness
 
-## Long-Term Vision
+- [ ] Production network support behind explicit deployment controls.
+- [ ] Monitoring, alerting, backups and operational runbooks.
+- [ ] Compliance review for supported countries and payment corridors.
+- [ ] User research and accessibility review.
 
-Build a reliable, transparent and accessible payroll and freelancer payment platform that can serve businesses and independent workers across Africa.
+Features in the MVP are not a claim of production readiness. Production deployment requires the backend, security, compliance and operational work above.
