@@ -102,7 +102,9 @@ async function sendTestnetPayment(employee, batch) {
   const code = state.settings.assetCode.trim().toUpperCase();
   if (code !== "XLM" && !validPublicKey(issuer)) { toast("Add a valid Testnet asset issuer in Settings first."); return; }
   if (!/^[A-Z0-9]{1,12}$/.test(code)) { toast("Asset code must contain 1–12 letters or numbers."); return; }
-  const rate = Number(document.querySelector("#exchange-rate").value);\n  if (!(rate > 0)) { toast("Enter a verified NGN-per-token conversion rate in the payroll form."); return; }\n  const amount = (Number(employee.salary) / rate).toFixed(7);
+  const rate = Number(document.querySelector("#exchange-rate").value);
+  if (!(rate > 0)) { toast("Enter a verified NGN-per-token conversion rate in the payroll form."); return; }
+  const amount = (Number(employee.salary) / rate).toFixed(7);
   if (!(Number(amount) > 0)) { toast("The converted payment amount must be greater than zero."); return; }
   const pendingPayment = state.payments.find(p => p.employeeId === employee.id && p.batchId === batch.id && (p.status === "PENDING" || p.status === "FAILED"));
   try {
