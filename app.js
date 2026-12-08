@@ -67,7 +67,7 @@ function renderPayments() {
   const rows = document.querySelector("#payment-rows");
   const items = [...state.payments].reverse();
   document.querySelector("#payment-empty").classList.toggle("hidden", items.length > 0);
-  rows.innerHTML = items.map(p => `<tr><td>${new Date(p.createdAt).toLocaleDateString()}</td><td><strong>${escapeHtml(p.employeeName || p.label)}</strong><small>${escapeHtml(p.batchPeriod || "Payroll")}</small></td><td><strong>${escapeHtml(p.amount)}</strong></td><td>${escapeHtml(p.assetCode)}</td><td><span class="status ${p.status==="SUCCESS"?"":p.status==="FAILED"?"failed":"pending"}">${escapeHtml(p.status)}</span></td><td>${p.txHash ? `<a class="row-action" href="https://stellar.expert/explorer/testnet/tx/${encodeURIComponent(p.txHash)}" target="_blank" rel="noopener noreferrer">View tx ↗</a>` : p.status==="PENDING" ? `<button class="row-action" data-pay="${p.id}">Pay on Testnet</button>` : '<span class="muted">Not on-chain</span>'}</td></tr>`).join("");
+  rows.innerHTML = items.map(p => `<tr><td>${new Date(p.createdAt).toLocaleDateString()}</td><td><strong>${escapeHtml(p.employeeName || p.label)}</strong><small>${escapeHtml(p.batchPeriod || "Payroll")}</small></td><td><strong>${escapeHtml(p.amount)}</strong></td><td>${escapeHtml(p.assetCode)}</td><td><span class="status ${p.status==="SUCCESS"?"":p.status==="FAILED"?"failed":"pending"}">${escapeHtml(p.status)}</span></td><td>${p.txHash ? `<a class="row-action" href="https://stellar.expert/explorer/testnet/tx/${encodeURIComponent(p.txHash)}" target="_blank" rel="noopener noreferrer">View tx ↗</a>` : (p.status==="PENDING" || p.status==="FAILED") ? `<button class="row-action" data-pay="${p.id}">Pay on Testnet</button>` : '<span class="muted">Not on-chain</span>'}</td></tr>`).join("");
 }
 function showEmployeeForm(employee) {
   const form = document.querySelector("#employee-form");
@@ -102,15 +102,15 @@ async function sendTestnetPayment(employee, batch) {
   const code = state.settings.assetCode.trim().toUpperCase();
   if (code !== "XLM" && !validPublicKey(issuer)) { toast("Add a valid Testnet asset issuer in Settings first."); return; }
   if (!/^[A-Z0-9]{1,12}$/.test(code)) { toast("Asset code must contain 1–12 letters or numbers."); return; }
-  const rate = Number(document.querySelector("#exchange-rate").value);\n  if (!(rate > 0)) { toast("Enter a verified NGN-per-token conversion rate in the payroll form."); return; }\n  const amount = (Number(employee.salary) / rate).toFixed(7).replace(/0+$/,"").replace(/\\.$/,"");
+  const rate = Number(document.querySelector("#exchange-rate").value);\n  if (!(rate > 0)) { toast("Enter a verified NGN-per-token conversion rate in the payroll form."); return; }\n  const amount = (Number(employee.salary) / rate).toFixed(7);
   if (!(Number(amount) > 0)) { toast("The converted payment amount must be greater than zero."); return; }
+  const pendingPayment = state.payments.find(p => p.employeeId === employee.id && p.batchId === batch.id && (p.status === "PENDING" || p.status === "FAILED"));
   try {
     const server = new Horizon.Server("https://horizon-testnet.stellar.org");
     const source = await server.loadAccount(connectedAddress);
     const asset = code === "XLM" ? Asset.native() : new Asset(code, issuer);
     const tx = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
       .addOperation(Operation.payment({ destination: employee.wallet, asset, amount }))
-      .addMemo(new (await import("https://esm.sh/@stellar/stellar-sdk@13.3.0")).Memo("text", "WageBridge payroll"))
       .setTimeout(180).build();
     const signed = await Freighter.signTransaction(tx.toXDR(), { networkPassphrase: Networks.TESTNET });
     if (signed.error) throw new Error(signed.error.message || "Transaction signing was rejected.");
@@ -118,11 +118,13 @@ async function sendTestnetPayment(employee, batch) {
     if (!signedXdr) throw new Error("Wallet did not return a signed transaction.");
     const signedTx = TransactionBuilder.fromXDR(signedXdr, Networks.TESTNET);
     const result = await server.submitTransaction(signedTx);
-    state.payments.push({ id: crypto.randomUUID(), employeeName:employee.name, amount, assetCode:code, status:"SUCCESS", txHash:result.hash, createdAt:new Date().toISOString(), batchPeriod:batch.period });
+    if (pendingPayment) Object.assign(pendingPayment, { amount, assetCode:code, status:"SUCCESS", txHash:result.hash, createdAt:new Date().toISOString(), error:"" });
+    else state.payments.push({ id: crypto.randomUUID(), employeeId:employee.id, batchId:batch.id, employeeName:employee.name, amount, assetCode:code, status:"SUCCESS", txHash:result.hash, createdAt:new Date().toISOString(), batchPeriod:batch.period });
     persist(); render(); toast("Testnet payment submitted successfully.");
   } catch (error) {
     const message = error?.response?.data?.extras?.result_codes?.operations?.[0] || error.message || "Payment failed.";
-    state.payments.push({ id:crypto.randomUUID(), employeeName:employee.name, amount, assetCode:code, status:"FAILED", txHash:"", createdAt:new Date().toISOString(), batchPeriod:batch.period, error:String(message) });
+    if (pendingPayment) Object.assign(pendingPayment, { amount, assetCode:code, status:"FAILED", txHash:"", error:String(message), createdAt:new Date().toISOString() });
+    else state.payments.push({ id:crypto.randomUUID(), employeeId:employee.id, batchId:batch.id, employeeName:employee.name, amount, assetCode:code, status:"FAILED", txHash:"", createdAt:new Date().toISOString(), batchPeriod:batch.period, error:String(message) });
     persist(); render(); toast(`Payment failed: ${String(message).slice(0,150)}`);
   }
 }
@@ -169,7 +171,7 @@ document.querySelector("#record-payroll").addEventListener("click", () => {
 document.querySelector("#payment-rows").addEventListener("click", e => {
   const button=e.target.closest("button.row-action"); if(!button) return;
   const tr=button.closest("tr"); const index=[...document.querySelectorAll("#payment-rows tr")].indexOf(tr);
-  const item=[...state.payments].reverse()[index]; if(!item||item.status!=="PENDING") return;
+  const item=[...state.payments].reverse()[index]; if(!item||!(item.status==="PENDING"||item.status==="FAILED")) return;
   const employee=state.employees.find(x=>x.id===item.employeeId); const batch=state.batches.find(x=>x.id===item.batchId);
   if(employee&&batch) sendTestnetPayment(employee,batch);
 });
