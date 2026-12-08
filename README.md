@@ -1,41 +1,57 @@
 # WageBridge
 
-**An open-source African payroll and freelancer payment platform built on Stellar.**
+**Payroll management for African businesses, with Stellar-powered cross-border payment rails.**
 
-## About WageBridge
+WageBridge is an open-source project focused on helping businesses manage employees, prepare payroll and make transparent digital payments using the Stellar network.
 
-WageBridge is an open-source project that aims to make payroll and freelancer payments easier to manage for African businesses.
+## Current MVP
 
-The project plans to use the Stellar blockchain to support transparent digital payments, with USDC as a planned settlement option.
+- Employee directory: add, edit, search and remove employees.
+- Monthly payroll preview and salary totals in NGN.
+- Payroll batch recording with duplicate-period protection.
+- Payment history with CSV export.
+- Local browser persistence for demo workspace data.
+- Stellar Testnet payment flow using Freighter for transaction signing.
+- Configurable asset code and issuer; no unverified USDC issuer is hard-coded.
+- Explicit manual NGN-to-asset conversion rate before a payment is prepared.
 
-## Our Mission
+## Run locally
 
-Our mission is to make digital payments more accessible, transparent, and efficient for businesses, employees, and freelancers across Africa.
+Serve the repository directory over HTTP (do not open `index.html` as a `file://` URL):
 
-## Planned Features
+```bash
+npx serve .
+```
 
-- Business and employer accounts
-- Employee and freelancer management
-- Payroll management
-- Freelancer payment requests
-- Stellar USDC payment integration
-- Payment tracking and transaction history
-- Digital payment receipts
+Run the unit tests with Node.js 20 or later:
 
-## Technology
+```bash
+npm test
+```
 
-- Stellar blockchain
-- USDC on Stellar
-- Frontend and backend technologies (to be determined)
+A compatible browser wallet extension such as Freighter is required for the on-chain Testnet signing flow.
 
-## Project Status
+## Stellar Testnet payment setup
 
-WageBridge is currently in its early development stage. The features listed above are planned and are not yet available in a production application.
+1. Create or use an employer account on Stellar Testnet and fund it with test XLM.
+2. Install and unlock Freighter, then connect the wallet in WageBridge.
+3. For a non-native asset such as USDC, verify the asset code and issuer from a trusted source and enter the issuer under **Settings**. WageBridge deliberately does not guess an issuer.
+4. Add each employee's Stellar public address (G…).
+5. Enter a verified manual NGN-per-token conversion rate on the Payroll screen. This is an operator-provided rate, not a live FX quote.
+6. Record the payroll batch and choose **Pay on Testnet** for each employee. Review and approve each transaction in Freighter.
 
-## Contributing
+The integration targets Stellar Testnet only. It builds a Stellar payment operation, asks Freighter to sign it, and submits the signed transaction to the public Testnet Horizon endpoint. Recipients must have the relevant asset trustline. Native XLM payments do not require an asset issuer.
 
-We welcome developers and community members who want to help build WageBridge. Contribution guidelines will be added as development progresses.
+## Important limitations
+
+This is an early-stage MVP, not production payroll infrastructure. Employee records, payroll batches and payment history are stored in the current browser's local storage; there is no backend, multi-user authentication, server-side database, role-based access control, automated tax/pension deductions, live foreign-exchange feed, or production payment support. Local storage is not a secure system of record. Do not enter sensitive employee information or use real funds.
+
+Verify the asset issuer, conversion rate, destination address, amount and network before signing. WageBridge never asks users for secret keys or recovery phrases.
+
+## Project direction
+
+See [ROADMAP.md](./ROADMAP.md) for planned backend, security, compliance and production-readiness work. See [CONTRIBUTING.md](./CONTRIBUTING.md) for contribution guidance.
 
 ## License
 
-WageBridge will use the Apache License 2.0.
+Apache License 2.0. See [LICENSE](./LICENSE).
