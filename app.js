@@ -1,5 +1,5 @@
-import { Horizon, Networks, Asset, Operation, TransactionBuilder, BASE_FEE } from "https://esm.sh/@stellar/stellar-sdk@13.3.0";
-import * as Freighter from "https://esm.sh/@stellar/freighter-api@5.0.0";
+import { Horizon, Networks, Asset, Operation, TransactionBuilder, BASE_FEE } from "https://esm.sh/@stellar/stellar-sdk@16.4.1";
+import * as Freighter from "https://esm.sh/@stellar/freighter-api@6.0.1";
 import { calculatePayroll, formatNaira } from "./payroll.js";
 
 const STORAGE_KEY = "wagebridge.workspace.v1";
@@ -80,7 +80,10 @@ function closeEmployeeForm() { document.querySelector("#employee-form").classLis
 function validPublicKey(key) { return /^G[A-Z2-7]{55}$/.test(key); }
 async function connectWallet() {
   try {
-    const result = await Freighter.getAddress();
+    const availability = await Freighter.isConnected();
+    if (availability.error) throw new Error(availability.error.message || "Could not check for Freighter.");
+    if (!availability.isConnected) throw new Error("Freighter is not installed in this browser.");
+    const result = await Freighter.requestAccess();
     if (result.error) throw new Error(result.error.message || "Wallet connection was not approved.");
     connectedAddress = result.address || "";
     if (!validPublicKey(connectedAddress)) throw new Error("Freighter did not return a valid public address.");
