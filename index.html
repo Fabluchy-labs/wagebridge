@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="description" content="WageBridge helps African businesses manage teams, calculate payroll and pay employees using Stellar." />
+  <title>WageBridge — Payroll, without borders</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="WageBridge home"><span class="brand-mark">W</span><span>Wage<span class="brand-light">Bridge</span></span></a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-view="overview"><span>▦</span> Overview</button>
+        <button class="nav-item" data-view="employees"><span>♙</span> Employees</button>
+        <button class="nav-item" data-view="payroll"><span>↗</span> Payroll</button>
+        <button class="nav-item" data-view="payments"><span>⇄</span> Payment history</button>
+        <button class="nav-item" data-view="settings"><span>⚙</span> Settings</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="network-pill"><i></i><span>Stellar Testnet</span></div>
+        <div class="sidebar-note">Built for teams across Africa.</div>
+        <div class="user-chip"><div class="avatar">WB</div><div><strong>Workspace admin</strong><small>Business account</small></div></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="breadcrumb">Workspace <span>/</span> <strong id="page-crumb">Overview</strong></div>
+        <div class="top-actions"><span class="testnet-tag">TESTNET MODE</span><button class="wallet-button" id="connect-wallet">Connect wallet</button></div>
+      </header>
+
+      <section class="view active" id="view-overview">
+        <div class="page-heading"><div><p class="eyebrow">TUESDAY, DECEMBER 8, 2026</p><h1>Good morning<span class="heading-dot">.</span></h1><p class="muted">Here’s what’s happening with your team.</p></div><button class="primary-button" data-goto="payroll">＋ Run payroll</button></div>
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-top"><span>Total employees</span><span class="stat-icon blue">♙</span></div><strong id="stat-employees">0</strong><small>Active team members</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Monthly payroll</span><span class="stat-icon violet">₦</span></div><strong id="stat-payroll">₦0.00</strong><small>Based on active salaries</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Payroll runs</span><span class="stat-icon green">↗</span></div><strong id="stat-runs">0</strong><small>Recorded in this workspace</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Paid out</span><span class="stat-icon amber">⇄</span></div><strong id="stat-paid">0</strong><small>Successful testnet payments</small></article>
+        </div>
+        <div class="content-grid">
+          <article class="panel"><div class="panel-heading"><div><h2>Recent payroll activity</h2><p>Latest payroll batches recorded</p></div><button class="text-button" data-goto="payments">View history →</button></div><div id="recent-activity" class="empty-state"><div class="empty-icon">↗</div><strong>No payroll activity yet</strong><p>Your payroll runs will appear here.</p></div></article>
+          <article class="panel quick-panel"><div class="panel-heading"><div><h2>Quick actions</h2><p>Keep your payroll moving</p></div></div><button class="quick-action" data-goto="employees"><span class="quick-icon">＋</span><span><strong>Add an employee</strong><small>Build your team directory</small></span><b>→</b></button><button class="quick-action" data-goto="payroll"><span class="quick-icon">₦</span><span><strong>Prepare payroll</strong><small>Review salaries and deductions</small></span><b>→</b></button><button class="quick-action" data-goto="settings"><span class="quick-icon">⚙</span><span><strong>Configure payments</strong><small>Set your Stellar asset details</small></span><b>→</b></button></article>
+        </div>
+        <div class="notice"><span>ⓘ</span><div><strong>Testnet environment</strong><p>WageBridge currently runs in demo mode with local workspace data. Stellar payments can be submitted on Testnet after configuring an asset issuer and connecting a compatible wallet. No real funds are used.</p></div></div>
+      </section>
+
+      <section class="view" id="view-employees">
+        <div class="page-heading"><div><p class="eyebrow">YOUR PEOPLE</p><h1>Employees<span class="heading-dot">.</span></h1><p class="muted">Manage employee details and monthly salary records.</p></div><button class="primary-button" id="open-employee-form">＋ Add employee</button></div>
+        <div class="toolbar"><input id="employee-search" class="search-input" type="search" placeholder="Search by name, email or role…" /><span id="employee-count" class="muted small-text">0 employees</span></div>
+        <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>EMPLOYEE</th><th>ROLE</th><th>MONTHLY SALARY</th><th>STELLAR WALLET</th><th>STATUS</th><th></th></tr></thead><tbody id="employee-rows"></tbody></table></div><div id="employee-empty" class="empty-state"><div class="empty-icon">♙</div><strong>Your team starts here</strong><p>Add your first employee to prepare a payroll.</p><button class="primary-button small-button" id="empty-add-employee">Add employee</button></div></div>
+        <form id="employee-form" class="panel form-panel hidden">
+          <div class="panel-heading"><div><h2 id="employee-form-title">Add employee</h2><p>Enter the employee’s details below.</p></div><button type="button" class="icon-button" id="close-employee-form" aria-label="Close">✕</button></div>
+          <input type="hidden" id="employee-id" />
+          <div class="form-grid"><label>Full name<input id="employee-name" required maxlength="80" placeholder="e.g. Ada Okafor" /></label><label>Email address<input id="employee-email" type="email" required maxlength="120" placeholder="ada@company.com" /></label><label>Job title<input id="employee-role" required maxlength="80" placeholder="e.g. Product Designer" /></label><label>Monthly salary (NGN)<input id="employee-salary" type="number" required min="0.01" max="100000000000" step="0.01" placeholder="250000" /></label><label class="full-field">Stellar public wallet address <span class="optional">(optional for records; required to pay)</span><input id="employee-wallet" maxlength="56" placeholder="G… (Stellar public key)" /></label></div>
+          <div class="form-actions"><button type="button" class="secondary-button" id="cancel-employee">Cancel</button><button type="submit" class="primary-button">Save employee</button></div>
+        </form>
+      </section>
+
+      <section class="view" id="view-payroll">
+        <div class="page-heading"><div><p class="eyebrow">PAY YOUR TEAM</p><h1>Payroll<span class="heading-dot">.</span></h1><p class="muted">Review a payroll batch before you record or send payments.</p></div></div>
+        <div class="payroll-layout"><div class="panel"><div class="panel-heading"><div><h2>Payroll preview</h2><p>Active employees and their monthly salaries</p></div><span class="soft-tag">MONTHLY</span></div><div id="payroll-preview" class="payroll-list"></div><div class="payroll-total"><span>Total payroll</span><strong id="payroll-total">₦0.00</strong></div><div class="payroll-controls"><label>Payroll period<input id="payroll-period" type="month" /></label><label>Payment asset<select id="payroll-asset"><option value="USDC">USDC</option><option value="XLM">XLM</option></select></label></div><button id="record-payroll" class="primary-button full-button">Record payroll batch</button><p class="helper-text">Recording a batch does not move funds. Use the payment action in the batch details to submit an on-chain Testnet payment.</p></div>
+          <div class="panel payroll-side"><div class="panel-heading"><div><h2>Before you pay</h2><p>Checklist for a successful run</p></div></div><ul class="check-list"><li><span>1</span><div><strong>Review employee salaries</strong><small>Confirm each employee’s monthly amount.</small></div></li><li><span>2</span><div><strong>Add Stellar wallet addresses</strong><small>Each recipient needs a valid G… public key.</small></div></li><li><span>3</span><div><strong>Configure the asset issuer</strong><small>Use the issuer address for your Testnet asset.</small></div></li><li><span>4</span><div><strong>Connect your employer wallet</strong><small>Approve transactions in your wallet extension.</small></div></li></ul><div class="warning-box">Never share or enter a secret key or recovery phrase in WageBridge.</div></div></div>
+      </section>
+
+      <section class="view" id="view-payments">
+        <div class="page-heading"><div><p class="eyebrow">AUDIT TRAIL</p><h1>Payment history<span class="heading-dot">.</span></h1><p class="muted">Payroll batches and on-chain transaction references.</p></div><button class="secondary-button" id="export-history">↓ Export CSV</button></div>
+        <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>DATE</th><th>EMPLOYEE / BATCH</th><th>AMOUNT</th><th>ASSET</th><th>STATUS</th><th>REFERENCE</th></tr></thead><tbody id="payment-rows"></tbody></table></div><div id="payment-empty" class="empty-state"><div class="empty-icon">⇄</div><strong>No payments recorded</strong><p>When you record a payroll batch, it will show here.</p></div></div>
+      </section>
+
+      <section class="view" id="view-settings">
+        <div class="page-heading"><div><p class="eyebrow">WORKSPACE CONFIGURATION</p><h1>Settings<span class="heading-dot">.</span></h1><p class="muted">Configure your Stellar Testnet payment environment.</p></div></div>
+        <div class="settings-layout"><form id="settings-form" class="panel settings-panel"><div class="panel-heading"><div><h2>Stellar asset configuration</h2><p>Choose the asset used for employee payments.</p></div></div><label>Asset code<input id="asset-code" required maxlength="12" value="USDC" /></label><label>Asset issuer public key<input id="asset-issuer" maxlength="56" placeholder="Enter the Testnet asset issuer G…" /></label><label>Network<select id="network-setting" disabled><option>Stellar Testnet</option></select></label><div class="helper-card"><strong>Why do I need an issuer?</strong><p>Stellar assets are identified by both an asset code and an issuer account. Confirm the issuer address from the trusted asset provider before sending funds. WageBridge does not assume or hard-code a USDC issuer.</p></div><button class="primary-button">Save configuration</button></form><div class="panel settings-panel"><div class="panel-heading"><div><h2>Wallet connection</h2><p>Connect a browser wallet to sign Testnet payments.</p></div></div><div class="wallet-status"><div class="wallet-orb">✦</div><div><strong id="wallet-status-title">Wallet not connected</strong><p id="wallet-status-detail">Connect Freighter to prepare signed transactions.</p></div></div><button class="secondary-button full-button" id="settings-connect">Connect Freighter wallet</button><div class="helper-card"><strong>Security note</strong><p>WageBridge never requests private keys. Transactions are built in your browser and must be reviewed and signed in your wallet.</p></div><button class="danger-button" id="clear-local-data">Clear local workspace data</button></div></div>
+      </section>
+
+      <footer class="footer"><span>© 2026 WageBridge</span><span>Payroll infrastructure for a borderless Africa</span></footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
