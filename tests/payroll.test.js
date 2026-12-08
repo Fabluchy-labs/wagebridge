@@ -1,9 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-
-function calculatePayroll(employees) {
-  return employees.filter(e => e.active !== false).reduce((sum, e) => sum + Math.max(0, Number(e.salary) || 0), 0);
-}
+import { calculatePayroll } from "../payroll.js";
 
 test("calculates the total for active employee salaries", () => {
   assert.equal(calculatePayroll([{salary:100000},{salary:250000},{salary:50000}]), 400000);
