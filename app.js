@@ -1,5 +1,4 @@
 import { Horizon, Networks, Asset, Operation, TransactionBuilder, BASE_FEE } from "https://esm.sh/@stellar/stellar-sdk@16.4.1?bundle&target=es2022";
-import { isConnected, requestAccess, signTransaction } from "https://esm.sh/@stellar/freighter-api@6.0.1?bundle&target=es2022";
 import { calculatePayroll, formatNaira } from "./payroll.js";
 
 const STORAGE_KEY = "wagebridge.workspace.v1";
@@ -80,10 +79,11 @@ function closeEmployeeForm() { document.querySelector("#employee-form").classLis
 function validPublicKey(key) { return /^G[A-Z2-7]{55}$/.test(key); }
 async function connectWallet() {
   try {
-    const availability = await isConnected();
+    const Freighter = await import("https://esm.sh/@stellar/freighter-api@6.0.1?bundle&target=es2022");
+    const availability = await Freighter.isConnected();
     if (availability.error) throw new Error(availability.error.message || "Could not check for Freighter.");
     if (!availability.isConnected) throw new Error("Freighter is not installed in this browser.");
-    const result = await requestAccess();
+    const result = await Freighter.requestAccess();
     if (result.error) throw new Error(result.error.message || "Wallet connection was not approved.");
     connectedAddress = result.address || "";
     if (!validPublicKey(connectedAddress)) throw new Error("Freighter did not return a valid public address.");
@@ -112,7 +112,8 @@ async function sendTestnetPayment(employee, batch) {
     const tx = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
       .addOperation(Operation.payment({ destination: employee.wallet, asset, amount }))
       .setTimeout(180).build();
-    const signed = await signTransaction(tx.toXDR(), { networkPassphrase: Networks.TESTNET });
+    const Freighter = await import("https://esm.sh/@stellar/freighter-api@6.0.1?bundle&target=es2022");
+    const signed = await Freighter.signTransaction(tx.toXDR(), { networkPassphrase: Networks.TESTNET });
     if (signed.error) throw new Error(signed.error.message || "Transaction signing was rejected.");
     const signedXdr = signed.signedTxXdr;
     if (!signedXdr) throw new Error("Wallet did not return a signed transaction.");
