@@ -79,7 +79,8 @@ function closeEmployeeForm() { document.querySelector("#employee-form").classLis
 function validPublicKey(key) { return /^G[A-Z2-7]{55}$/.test(key); }
 async function connectWallet() {
   try {
-    const Freighter = await import("https://esm.sh/@stellar/freighter-api@6.0.1?bundle&target=es2022");
+    const Freighter = window.freighterApi;
+    if (!Freighter || typeof Freighter.isConnected !== "function") throw new Error("Wallet API did not load. Refresh the page and check that the wallet extension is enabled.");
     const availability = await Freighter.isConnected();
     if (availability.error) throw new Error(availability.error.message || "Could not check for Freighter.");
     if (!availability.isConnected) throw new Error("Freighter is not installed in this browser.");
@@ -112,7 +113,8 @@ async function sendTestnetPayment(employee, batch) {
     const tx = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
       .addOperation(Operation.payment({ destination: employee.wallet, asset, amount }))
       .setTimeout(180).build();
-    const Freighter = await import("https://esm.sh/@stellar/freighter-api@6.0.1?bundle&target=es2022");
+    const Freighter = window.freighterApi;
+    if (!Freighter || typeof Freighter.signTransaction !== "function") throw new Error("Wallet signing API is unavailable. Refresh the page and reconnect your wallet.");
     const signed = await Freighter.signTransaction(tx.toXDR(), { networkPassphrase: Networks.TESTNET });
     if (signed.error) throw new Error(signed.error.message || "Transaction signing was rejected.");
     const signedXdr = signed.signedTxXdr;
