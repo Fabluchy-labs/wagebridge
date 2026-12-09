@@ -1,5 +1,5 @@
-import { Horizon, Networks, Asset, Operation, TransactionBuilder, BASE_FEE } from "https://esm.sh/@stellar/stellar-sdk@16.4.1";
-import * as Freighter from "https://esm.sh/@stellar/freighter-api@6.0.1";
+import { Horizon, Networks, Asset, Operation, TransactionBuilder, BASE_FEE } from "https://esm.sh/@stellar/stellar-sdk@16.4.1?bundle&target=es2022";
+import * as Freighter from "https://esm.sh/@stellar/freighter-api@6.0.1?bundle&target=es2022";
 import { calculatePayroll, formatNaira } from "./payroll.js";
 
 const STORAGE_KEY = "wagebridge.workspace.v1";
