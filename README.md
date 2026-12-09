@@ -1,5 +1,7 @@
 # WageBridge
 
+**Live demo:** [https://wagebridge-chi.vercel.app/](https://wagebridge-chi.vercel.app/)
+
 **Payroll management for African businesses, with Stellar-powered cross-border payment rails.**
 
 WageBridge is an open-source project focused on helping businesses manage employees, prepare payroll and make transparent digital payments using the Stellar network.
