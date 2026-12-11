@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculatePayroll, validateEmployee } from "../payroll.js";
+import { calculatePayroll, validateEmployee, toCsv } from "../payroll.js";
 
 test("calculates the total for active employee salaries", () => {
   assert.equal(calculatePayroll([{salary:100000},{salary:250000},{salary:50000}]), 400000);
@@ -82,4 +82,24 @@ test("rejects Mainnet, other networks, mismatched passphrase and missing network
   assert.equal(isStellarTestnet({network:"TESTNET",networkPassphrase:"wrong"},expected), false);
   assert.equal(isStellarTestnet(undefined,expected), false);
   assert.equal(isStellarTestnet({error:{message:"Wallet unavailable"}},expected), false);
+});
+
+test("CSV export safely handles commas, quotes, LF and CRLF inside cells", () => {
+  const csv = toCsv([
+    ["Name", "Note", "Comment"],
+    ["Ada, Okafor", 'Said "hello"', "First line\nSecond line"],
+    ["Grace", "Windows line\r\nbreak", ""]
+  ]);
+  assert.equal(csv, [
+    '"Name","Note","Comment"',
+    '"Ada, Okafor","Said ""hello""","First line\nSecond line"',
+    '"Grace","Windows line\r\nbreak",""'
+  ].join("\n"));
+});
+
+test("CSV export preserves ordinary values and converts null cells to empty strings", () => {
+  assert.equal(
+    toCsv([["Date", "Amount"], ["2026-12-11", 250000], ["", null]]),
+    '"Date","Amount"\n"2026-12-11","250000"\n"",""'
+  );
 });
