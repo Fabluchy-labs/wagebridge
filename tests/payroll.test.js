@@ -36,3 +36,18 @@ test("rejects malformed Stellar public wallet addresses", () => {
 test("accepts a correctly shaped Stellar public wallet address", () => {
   assert.equal(validateEmployee({name:"Ada",email:"ada@example.com",role:"Designer",salary:100,wallet:"G"+"A".repeat(55)}).wallet, undefined);
 });
+
+test("ignores inactive employees with invalid salary values", () => {
+  assert.equal(calculatePayroll([{salary:500,active:false},{salary:100,active:true}]), 100);
+});
+
+test("does not mutate the employee list while calculating payroll", () => {
+  const employees = [{salary:100,active:true},{salary:200,active:false}];
+  const snapshot = structuredClone(employees);
+  calculatePayroll(employees);
+  assert.deepEqual(employees, snapshot);
+});
+
+test("handles numeric strings and zero without producing NaN", () => {
+  assert.equal(calculatePayroll([{salary:"1250.50"},{salary:0}]), 1250.5);
+});
