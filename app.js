@@ -1,5 +1,5 @@
 import { Horizon, Networks, Asset, Operation, TransactionBuilder, BASE_FEE } from "https://esm.sh/@stellar/stellar-sdk@16.4.1?bundle&target=es2022";
-import { calculatePayroll, formatNaira } from "./payroll.js";
+import { calculatePayroll, formatNaira, validateEmployee } from "./payroll.js";
 
 const STORAGE_KEY = "wagebridge.workspace.v1";
 const state = loadState();
@@ -75,7 +75,22 @@ function showEmployeeForm(employee) {
   document.querySelector("#employee-wallet").value = employee?.wallet || "";
   form.scrollIntoView({ behavior:"smooth", block:"center" });
 }
-function closeEmployeeForm() { document.querySelector("#employee-form").classList.add("hidden"); document.querySelector("#employee-form").reset(); document.querySelector("#employee-id").value=""; }
+function clearEmployeeErrors() {
+  document.querySelectorAll("#employee-form .field-error").forEach(el => { el.textContent = ""; el.classList.remove("visible"); });
+  document.querySelectorAll("#employee-form [aria-invalid]").forEach(el => el.removeAttribute("aria-invalid"));
+}
+function showEmployeeErrors(errors) {
+  clearEmployeeErrors();
+  for (const [field, message] of Object.entries(errors)) {
+    const input = document.querySelector("#employee-" + field);
+    const error = document.querySelector("#employee-" + field + "-error");
+    if (input) input.setAttribute("aria-invalid", "true");
+    if (error) { error.textContent = message; error.classList.add("visible"); }
+  }
+  const first = Object.keys(errors)[0];
+  if (first) document.querySelector("#employee-" + first)?.focus();
+}
+function closeEmployeeForm() { document.querySelector("#employee-form").classList.add("hidden"); document.querySelector("#employee-form").reset(); document.querySelector("#employee-id").value=""; clearEmployeeErrors(); }
 function validPublicKey(key) { return /^G[A-Z2-7]{55}$/.test(key); }
 async function connectWallet() {
   try {
@@ -138,6 +153,10 @@ document.querySelector("#empty-add-employee").addEventListener("click", () => sh
 document.querySelector("#close-employee-form").addEventListener("click", closeEmployeeForm);
 document.querySelector("#cancel-employee").addEventListener("click", closeEmployeeForm);
 document.querySelector("#employee-search").addEventListener("input", renderEmployees);
+document.querySelectorAll("#employee-form input:not([type=hidden])").forEach(input => input.addEventListener("input", () => {
+  const error=document.querySelector("#employee-" + input.id.replace("employee-","") + "-error");
+  if (error) { error.textContent=""; error.classList.remove("visible"); input.removeAttribute("aria-invalid"); }
+}));
 document.querySelector("#employee-rows").addEventListener("click", e => {
   const edit = e.target.closest("[data-edit]"); const remove = e.target.closest("[data-delete]");
   if (edit) { const employee=state.employees.find(x=>x.id===edit.dataset.edit); if(employee) showEmployeeForm(employee); }
