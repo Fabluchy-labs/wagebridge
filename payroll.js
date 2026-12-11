@@ -50,3 +50,54 @@ export function isStellarTestnet(networkInfo, expectedPassphrase) {
     && typeof networkInfo.networkPassphrase === "string"
     && networkInfo.networkPassphrase === expectedPassphrase;
 }
+
+export function getPaymentErrorInfo(error) {
+  const response = error?.response?.data ?? {};
+  const resultCodes = response?.extras?.result_codes ?? error?.extras?.result_codes ?? {};
+  const operationCodes = Array.isArray(resultCodes.operations) ? resultCodes.operations.filter(Boolean) : [];
+  const transactionCode = resultCodes.transaction || "";
+  const rawMessage = typeof error === "string" ? error : String(error?.message || error?.error?.message || "");
+  const searchable = [transactionCode, ...operationCodes, rawMessage].join(" ").toLowerCase();
+  const code = operationCodes[0] || transactionCode || "unknown";
+
+  if (/reject|declin|user cancel|cancelled|canceled|denied/.test(searchable)) {
+    return { code: code === "unknown" ? "user_rejected" : code, message: "You cancelled the wallet request. No payment was sent. Try again when you are ready." };
+  }
+  if (/freighter.*(not installed|unavailable)|wallet.*(not available|not installed)|wallet api did not load|wallet signing api is unavailable/.test(searchable)) {
+    return { code: code === "unknown" ? "wallet_unavailable" : code, message: "Freighter is unavailable. Install or unlock the wallet extension, refresh WageBridge, and reconnect." };
+  }
+  if (searchable.includes("op_no_trust")) {
+    return { code, message: "The employee's wallet has not added a trustline for this asset. Add the asset trustline on Stellar Testnet, then retry." };
+  }
+  if (searchable.includes("op_line_full")) {
+    return { code, message: "The employee's asset balance limit has been reached. Ask them to increase the trustline limit before retrying." };
+  }
+  if (searchable.includes("op_no_destination")) {
+    return { code, message: "The employee's Stellar Testnet account does not exist yet. Activate the account on Testnet, then retry." };
+  }
+  if (searchable.includes("tx_insufficient_balance") || searchable.includes("op_underfunded")) {
+    return { code, message: "The connected wallet does not have enough funds for this payment and its network fee. Fund it on Testnet, then retry." };
+  }
+  if (searchable.includes("tx_bad_auth")) {
+    return { code, message: "The wallet did not authorize this transaction. Reconnect Freighter and approve the payment when prompted." };
+  }
+  if (searchable.includes("tx_bad_seq")) {
+    return { code, message: "The wallet sequence changed, possibly because another transaction was submitted. Reconnect the wallet and retry." };
+  }
+  if (searchable.includes("tx_insufficient_fee")) {
+    return { code, message: "The network fee was too low. Wait briefly and retry the payment." };
+  }
+  if (searchable.includes("tx_too_late") || searchable.includes("tx_too_early")) {
+    return { code, message: "The transaction expired before it could be submitted. Start a new payment attempt." };
+  }
+  if (searchable.includes("tx_failed")) {
+    return { code, message: "Stellar rejected one of the payment operations. Check the employee's account, asset trustline and available balance, then retry." };
+  }
+  if (/asset|issuer|trustline/.test(searchable)) {
+    return { code: code === "unknown" ? "asset_configuration" : code, message: "The asset settings may be incorrect. Check the asset code and Testnet issuer in Settings, then retry." };
+  }
+  if (/network|fetch|timeout|horizon|connection|temporar/.test(searchable)) {
+    return { code: code === "unknown" ? "network_error" : code, message: "Could not reach Stellar Testnet. Check your internet connection and try again in a moment." };
+  }
+  return { code, message: "The payment could not be submitted. Check the wallet connection, employee address and Testnet asset settings, then try again." };
+}
