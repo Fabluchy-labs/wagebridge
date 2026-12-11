@@ -1,5 +1,6 @@
 import { Horizon, Networks, Asset, Operation, TransactionBuilder, BASE_FEE } from "https://esm.sh/@stellar/stellar-sdk@16.4.1?bundle&target=es2022";
 import { calculatePayroll, formatNaira } from "./payroll.js";
+import { validateEmployee } from "./employee-validation.js";
 
 const STORAGE_KEY = "wagebridge.workspace.v1";
 const state = loadState();
@@ -75,7 +76,25 @@ function showEmployeeForm(employee) {
   document.querySelector("#employee-wallet").value = employee?.wallet || "";
   form.scrollIntoView({ behavior:"smooth", block:"center" });
 }
-function closeEmployeeForm() { document.querySelector("#employee-form").classList.add("hidden"); document.querySelector("#employee-form").reset(); document.querySelector("#employee-id").value=""; }
+function closeEmployeeForm() {
+  const form = document.querySelector("#employee-form");
+  form.classList.add("hidden");
+  form.reset();
+  document.querySelector("#employee-id").value = "";
+  form.querySelectorAll("[data-error-for]").forEach(el => { el.textContent = ""; });
+  form.querySelectorAll("[aria-invalid]").forEach(el => el.removeAttribute("aria-invalid"));
+}
+function showEmployeeErrors(errors) {
+  document.querySelectorAll("[data-error-for]").forEach(message => {
+    const field = message.dataset.errorFor;
+    message.textContent = errors[field] || "";
+    const input = document.querySelector(`#employee-${field}`);
+    if (input) {
+      if (errors[field]) input.setAttribute("aria-invalid", "true");
+      else input.removeAttribute("aria-invalid");
+    }
+  });
+}
 function validPublicKey(key) { return /^G[A-Z2-7]{55}$/.test(key); }
 async function connectWallet() {
   try {
@@ -143,13 +162,27 @@ document.querySelector("#employee-rows").addEventListener("click", e => {
   if (edit) { const employee=state.employees.find(x=>x.id===edit.dataset.edit); if(employee) showEmployeeForm(employee); }
   if (remove && confirm("Remove this employee from the workspace?")) { state.employees=state.employees.filter(x=>x.id!==remove.dataset.delete); persist(); render(); toast("Employee removed."); }
 });
+document.querySelector("#employee-form").addEventListener("input", e => {
+  const field = e.target.id.replace("employee-", "");
+  const message = document.querySelector(`[data-error-for="${field}"]`);
+  if (message) {
+    message.textContent = "";
+    e.target.removeAttribute("aria-invalid");
+  }
+});
 document.querySelector("#employee-form").addEventListener("submit", e => {
   e.preventDefault();
   const id=document.querySelector("#employee-id").value;
   const wallet=document.querySelector("#employee-wallet").value.trim().toUpperCase();
-  if (wallet && !validPublicKey(wallet)) { toast("Stellar wallet must be a valid G… public address."); return; }
   const employee={ id:id||crypto.randomUUID(), name:document.querySelector("#employee-name").value.trim(), email:document.querySelector("#employee-email").value.trim(), role:document.querySelector("#employee-role").value.trim(), salary:Number(document.querySelector("#employee-salary").value), wallet, active:true };
-  if (!employee.name || !employee.email || !employee.role || !(employee.salary>0)) { toast("Complete all required fields with a valid salary."); return; }
+  const errors = validateEmployee(employee);
+  if (wallet && !validPublicKey(wallet)) errors.wallet = "Enter a valid Stellar G… public address.";
+  showEmployeeErrors(errors);
+  if (Object.keys(errors).length) {
+    const firstInvalid = document.querySelector("#employee-form [aria-invalid='true']");
+    firstInvalid?.focus();
+    return;
+  }
   const index=state.employees.findIndex(x=>x.id===id);
   if(index>=0) state.employees[index]={...state.employees[index],...employee}; else state.employees.push(employee);
   persist(); closeEmployeeForm(); render(); toast(index>=0?"Employee updated.":"Employee added.");
