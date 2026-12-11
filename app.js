@@ -1,9 +1,10 @@
 import { Horizon, Networks, Asset, Operation, TransactionBuilder, BASE_FEE } from "https://esm.sh/@stellar/stellar-sdk@16.4.1?bundle&target=es2022";
-import { calculatePayroll, formatNaira } from "./payroll.js";
+import { calculatePayroll, formatNaira, createPaymentLock } from "./payroll.js";
 
 const STORAGE_KEY = "wagebridge.workspace.v1";
 const state = loadState();
 let connectedAddress = "";
+const paymentLock = createPaymentLock();
 let toastTimer;
 
 function loadState() {
@@ -95,18 +96,21 @@ async function connectWallet() {
   } catch (error) { toast(error.message || "Could not connect to Freighter. Install or unlock the extension and try again."); }
 }
 async function sendTestnetPayment(employee, batch) {
-  if (!connectedAddress) { toast("Connect your Freighter wallet first."); return; }
-  if (!validPublicKey(employee.wallet || "")) { toast("This employee needs a valid Stellar public wallet address."); return; }
-  const issuer = state.settings.issuer.trim();
-  const code = (batch.assetCode || state.settings.assetCode).trim().toUpperCase();
-  if (code !== "XLM" && !validPublicKey(issuer)) { toast("Add a valid Testnet asset issuer in Settings first."); return; }
-  if (!/^[A-Z0-9]{1,12}$/.test(code)) { toast("Asset code must contain 1–12 letters or numbers."); return; }
-  const rate = Number(document.querySelector("#exchange-rate").value);
-  if (!(rate > 0)) { toast("Enter a verified NGN-per-token conversion rate in the payroll form."); return; }
-  const amount = (Number(employee.salary) / rate).toFixed(7);
-  if (!(Number(amount) > 0)) { toast("The converted payment amount must be greater than zero."); return; }
-  const pendingPayment = state.payments.find(p => p.employeeId === employee.id && p.batchId === batch.id && (p.status === "PENDING" || p.status === "FAILED"));
+  const paymentKey = batch.id + ":" + employee.id;
+  if (!paymentLock.tryAcquire(paymentKey)) { toast("A payment attempt for this employee is already in progress."); return; }
+  const release = () => paymentLock.release(paymentKey);
   try {
+    if (!connectedAddress) throw new Error("Connect your Freighter wallet first.");
+    if (!validPublicKey(employee.wallet || "")) throw new Error("This employee needs a valid Stellar public wallet address.");
+    const issuer = state.settings.issuer.trim();
+    const code = (batch.assetCode || state.settings.assetCode).trim().toUpperCase();
+    if (code !== "XLM" && !validPublicKey(issuer)) throw new Error("Add a valid Testnet asset issuer in Settings first.");
+    if (!/^[A-Z0-9]{1,12}$/.test(code)) throw new Error("Asset code must contain 1–12 letters or numbers.");
+    const rate = Number(document.querySelector("#exchange-rate").value);
+    if (!(rate > 0)) throw new Error("Enter a verified NGN-per-token conversion rate in the payroll form.");
+    const amount = (Number(employee.salary) / rate).toFixed(7);
+    if (!(Number(amount) > 0)) throw new Error("The converted payment amount must be greater than zero.");
+    const pendingPayment = state.payments.find(p => p.employeeId === employee.id && p.batchId === batch.id && (p.status === "PENDING" || p.status === "FAILED"));
     const server = new Horizon.Server("https://horizon-testnet.stellar.org");
     const source = await server.loadAccount(connectedAddress);
     const asset = code === "XLM" ? Asset.native() : new Asset(code, issuer);
@@ -117,19 +121,19 @@ async function sendTestnetPayment(employee, batch) {
     if (!Freighter || typeof Freighter.signTransaction !== "function") throw new Error("Wallet signing API is unavailable. Refresh the page and reconnect your wallet.");
     const signed = await Freighter.signTransaction(tx.toXDR(), { networkPassphrase: Networks.TESTNET });
     if (signed.error) throw new Error(signed.error.message || "Transaction signing was rejected.");
-    const signedXdr = signed.signedTxXdr;
-    if (!signedXdr) throw new Error("Wallet did not return a signed transaction.");
-    const signedTx = TransactionBuilder.fromXDR(signedXdr, Networks.TESTNET);
+    if (!signed.signedTxXdr) throw new Error("Wallet did not return a signed transaction.");
+    const signedTx = TransactionBuilder.fromXDR(signed.signedTxXdr, Networks.TESTNET);
     const result = await server.submitTransaction(signedTx);
     if (pendingPayment) Object.assign(pendingPayment, { amount, assetCode:code, status:"SUCCESS", txHash:result.hash, createdAt:new Date().toISOString(), error:"" });
-    else state.payments.push({ id: crypto.randomUUID(), employeeId:employee.id, batchId:batch.id, employeeName:employee.name, amount, assetCode:code, status:"SUCCESS", txHash:result.hash, createdAt:new Date().toISOString(), batchPeriod:batch.period });
+    else state.payments.push({ id:crypto.randomUUID(), employeeId:employee.id, batchId:batch.id, employeeName:employee.name, amount, assetCode:code, status:"SUCCESS", txHash:result.hash, createdAt:new Date().toISOString(), batchPeriod:batch.period });
     persist(); render(); toast("Testnet payment submitted successfully.");
   } catch (error) {
     const message = error?.response?.data?.extras?.result_codes?.operations?.[0] || error.message || "Payment failed.";
-    if (pendingPayment) Object.assign(pendingPayment, { amount, assetCode:code, status:"FAILED", txHash:"", error:String(message), createdAt:new Date().toISOString() });
-    else state.payments.push({ id:crypto.randomUUID(), employeeId:employee.id, batchId:batch.id, employeeName:employee.name, amount, assetCode:code, status:"FAILED", txHash:"", createdAt:new Date().toISOString(), batchPeriod:batch.period, error:String(message) });
+    const payment = state.payments.find(p => p.employeeId === employee.id && p.batchId === batch.id);
+    if (payment) Object.assign(payment, { status:"FAILED", txHash:"", error:String(message), createdAt:new Date().toISOString() });
+    else state.payments.push({ id:crypto.randomUUID(), employeeId:employee.id, batchId:batch.id, employeeName:employee.name, amount:"", assetCode:batch.assetCode, status:"FAILED", txHash:"", createdAt:new Date().toISOString(), batchPeriod:batch.period, error:String(message) });
     persist(); render(); toast(`Payment failed: ${String(message).slice(0,150)}`);
-  }
+  } finally { release(); }
 }
 document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
 document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => setView(b.dataset.goto)));
@@ -163,18 +167,13 @@ document.querySelector("#record-payroll").addEventListener("click", () => {
   const batch={ id:crypto.randomUUID(), period, employeeCount:employees.length, totalNgn:calculatePayroll(employees), assetCode:document.querySelector("#payroll-asset").value, createdAt:new Date().toISOString(), employeeIds:employees.map(e=>e.id) };
   state.batches.push(batch); persist(); render();
   toast("Payroll batch recorded. Open Payment history to submit employee payments.");
-  const rows=document.querySelector("#payment-rows");
   const batchRows=employees.map(employee=>({ id:crypto.randomUUID(), employeeName:employee.name, amount:"Awaiting conversion", assetCode:batch.assetCode, status:"PENDING", txHash:"", createdAt:batch.createdAt, batchPeriod:period, employeeId:employee.id, batchId:batch.id }));
   state.payments.push(...batchRows); persist(); renderPayments();
-  const paySection=document.querySelector("#view-payments");
-  if(paySection) {
-    rows.querySelectorAll("tr").forEach((tr,i)=>{ const item=[...state.payments].reverse()[i]; if(item?.status==="PENDING") { const cell=tr.lastElementChild; const button=document.createElement("button"); button.className="row-action"; button.textContent="Pay on Testnet"; button.addEventListener("click",()=>{ const emp=state.employees.find(x=>x.id===item.employeeId); const b=state.batches.find(x=>x.id===item.batchId); if(emp&&b) sendTestnetPayment(emp,b); }); cell.replaceChildren(button); } });
-  }
 });
 document.querySelector("#payment-rows").addEventListener("click", e => {
   const button=e.target.closest("button.row-action"); if(!button) return;
   const tr=button.closest("tr"); const index=[...document.querySelectorAll("#payment-rows tr")].indexOf(tr);
-  const item=[...state.payments].reverse()[index]; if(!item||!(item.status==="PENDING"||item.status==="FAILED")) return;
+  const item=[...state.payments].reverse()[index]; if(!item||!(item.status==="PENDING"||item.status==="FAILED")) return;\n  button.disabled=true;
   const employee=state.employees.find(x=>x.id===item.employeeId); const batch=state.batches.find(x=>x.id===item.batchId);
   if(employee&&batch) sendTestnetPayment(employee,batch);
 });
