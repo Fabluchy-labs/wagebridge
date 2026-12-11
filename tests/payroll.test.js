@@ -142,3 +142,27 @@ test("distinguishes an empty employee directory from a search with no matches", 
   assert.equal(getEmployeeSearchState(4, 4, ""), "results");
   assert.equal(getEmployeeSearchState(4, 2, "ada"), "results");
 });
+
+
+test("creates one pending payment per active payroll employee using the batch conversion rate", async () => {
+  const { createPendingPayments } = await import("../payroll.js");
+  const batch = { id:"batch-1", period:"2026-12", assetCode:"XLM", exchangeRate:1500, createdAt:"2026-12-11T10:00:00.000Z" };
+  const employees = [
+    { id:"employee-1", name:"Ada", salary:150000, active:true },
+    { id:"employee-2", name:"Grace", salary:75000, active:true }
+  ];
+  const payments = createPendingPayments(employees, batch);
+  assert.equal(payments.length, 2);
+  assert.equal(payments[0].amount, "100.0000000");
+  assert.equal(payments[1].amount, "50.0000000");
+  assert.equal(payments[0].status, "PENDING");
+  assert.equal(payments[0].assetCode, "XLM");
+  assert.equal(payments[0].batchId, "batch-1");
+  assert.equal(payments[1].employeeId, "employee-2");
+});
+
+test("rejects missing or invalid conversion rates when preparing payroll payments", async () => {
+  const { createPendingPayments } = await import("../payroll.js");
+  assert.throws(() => createPendingPayments([{id:"e1",name:"Ada",salary:100}], {id:"b1",assetCode:"XLM"}), /conversion rate/);
+  assert.throws(() => createPendingPayments([{id:"e1",name:"Ada",salary:100}], {id:"b1",assetCode:"XLM",exchangeRate:0}), /conversion rate/);
+});
