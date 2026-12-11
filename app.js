@@ -33,7 +33,14 @@ function setView(name) {
   render();
 }
 function render() { renderOverview(); renderEmployees(); renderPayroll(); renderPayments(); }
+function updateGreeting() {
+  const hour = new Date().getHours();
+  const greeting = hour >= 5 && hour < 12 ? "Good morning" : hour >= 12 && hour < 17 ? "Good afternoon" : "Good evening";
+  const heading = document.querySelector("#greeting-text");
+  if (heading) heading.textContent = greeting;
+}
 function renderOverview() {
+  updateGreeting();
   document.querySelector("#current-date").textContent = new Intl.DateTimeFormat("en-NG", { weekday:"long", day:"numeric", month:"long", year:"numeric" }).format(new Date()).toUpperCase();
   const active = state.employees.filter(e => e.active !== false);
   document.querySelector("#stat-employees").textContent = active.length;
