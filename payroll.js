@@ -108,3 +108,9 @@ export function getPaymentErrorInfo(error) {
   }
   return { code, message: "The payment could not be submitted. Check the wallet connection, employee address and Testnet asset settings, then try again." };
 }
+
+export function getEmployeeSearchState(totalEmployees, matchingEmployees, query) {
+  if (totalEmployees === 0) return "empty";
+  if (matchingEmployees === 0 && String(query ?? "").trim()) return "no-results";
+  return "results";
+}

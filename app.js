@@ -1,5 +1,5 @@
 import { Horizon, Networks, Asset, Operation, TransactionBuilder, BASE_FEE } from "https://esm.sh/@stellar/stellar-sdk@16.4.1?bundle&target=es2022";
-import { calculatePayroll, formatNaira, validateEmployee, toCsv, getPaymentErrorInfo } from "./payroll.js";
+import { calculatePayroll, formatNaira, validateEmployee, toCsv, getPaymentErrorInfo, getEmployeeSearchState } from "./payroll.js";
 
 const STORAGE_KEY = "wagebridge.workspace.v1";
 const state = loadState();
@@ -49,7 +49,9 @@ function renderEmployees() {
   const query = (document.querySelector("#employee-search")?.value || "").toLowerCase();
   const filtered = state.employees.filter(e => [e.name,e.email,e.role].some(v => String(v).toLowerCase().includes(query)));
   document.querySelector("#employee-count").textContent = `${state.employees.length} employee${state.employees.length===1?"":"s"}`;
-  document.querySelector("#employee-empty").classList.toggle("hidden", filtered.length > 0);
+  const searchState = getEmployeeSearchState(state.employees.length, filtered.length, query);
+  document.querySelector("#employee-empty").classList.toggle("hidden", searchState !== "empty");
+  document.querySelector("#employee-no-results").classList.toggle("hidden", searchState !== "no-results");
   document.querySelector("#employee-rows").innerHTML = filtered.map(e => `<tr><td><strong>${escapeHtml(e.name)}</strong><small>${escapeHtml(e.email)}</small></td><td>${escapeHtml(e.role)}</td><td><strong>${formatNaira(e.salary)}</strong></td><td>${e.wallet ? `<span title="${escapeHtml(e.wallet)}">${escapeHtml(e.wallet.slice(0,7))}…${escapeHtml(e.wallet.slice(-5))}</span>` : '<span class="muted">Not added</span>'}</td><td><span class="status">${e.active===false?"Inactive":"Active"}</span></td><td><button class="row-action" data-edit="${e.id}">Edit</button> <button class="row-action" data-delete="${e.id}">Remove</button></td></tr>`).join("");
 }
 function renderPayroll() {
@@ -165,6 +167,7 @@ document.querySelector("#empty-add-employee").addEventListener("click", () => sh
 document.querySelector("#close-employee-form").addEventListener("click", closeEmployeeForm);
 document.querySelector("#cancel-employee").addEventListener("click", closeEmployeeForm);
 document.querySelector("#employee-search").addEventListener("input", renderEmployees);
+document.querySelector("#clear-employee-search").addEventListener("click", () => { const input=document.querySelector("#employee-search"); input.value=""; renderEmployees(); input.focus(); });
 document.querySelectorAll("#employee-form input:not([type=hidden])").forEach(input => input.addEventListener("input", () => {
   const error=document.querySelector("#employee-" + input.id.replace("employee-","") + "-error");
   if (error) { error.textContent=""; error.classList.remove("visible"); input.removeAttribute("aria-invalid"); }
