@@ -39,7 +39,7 @@
       </header>
 
       <section class="view active" id="view-overview">
-        <div class="page-heading"><div><p class="eyebrow">TUESDAY, DECEMBER 8, 2026</p><h1>Good morning<span class="heading-dot">.</span></h1><p class="muted">Here’s what’s happening with your team.</p></div><button class="primary-button" data-goto="payroll">＋ Run payroll</button></div>
+        <div class="page-heading"><div><p class="eyebrow" id="current-date"></p><h1>Good morning<span class="heading-dot">.</span></h1><p class="muted">Here’s what’s happening with your team.</p></div><button class="primary-button" data-goto="payroll">＋ Run payroll</button></div>
         <div class="stats-grid">
           <article class="stat-card"><div class="stat-top"><span>Total employees</span><span class="stat-icon blue">♙</span></div><strong id="stat-employees">0</strong><small>Active team members</small></article>
           <article class="stat-card"><div class="stat-top"><span>Monthly payroll</span><span class="stat-icon violet">₦</span></div><strong id="stat-payroll">₦0.00</strong><small>Based on active salaries</small></article>
@@ -48,7 +48,7 @@
         </div>
         <div class="content-grid">
           <article class="panel"><div class="panel-heading"><div><h2>Recent payroll activity</h2><p>Latest payroll batches recorded</p></div><button class="text-button" data-goto="payments">View history →</button></div><div id="recent-activity" class="empty-state"><div class="empty-icon">↗</div><strong>No payroll activity yet</strong><p>Your payroll runs will appear here.</p></div></article>
-          <article class="panel quick-panel"><div class="panel-heading"><div><h2>Quick actions</h2><p>Keep your payroll moving</p></div></div><button class="quick-action" data-goto="employees"><span class="quick-icon">＋</span><span><strong>Add an employee</strong><small>Build your team directory</small></span><b>→</b></button><button class="quick-action" data-goto="payroll"><span class="quick-icon">₦</span><span><strong>Prepare payroll</strong><small>Review salaries and deductions</small></span><b>→</b></button><button class="quick-action" data-goto="settings"><span class="quick-icon">⚙</span><span><strong>Configure payments</strong><small>Set your Stellar asset details</small></span><b>→</b></button></article>
+          <article class="panel quick-panel"><div class="panel-heading"><div><h2>Quick actions</h2><p>Keep your payroll moving</p></div></div><button class="quick-action" data-goto="employees"><span class="quick-icon">＋</span><span><strong>Add an employee</strong><small>Build your team directory</small></span><b>→</b></button><button class="quick-action" data-goto="payroll"><span class="quick-icon">₦</span><span><strong>Prepare payroll</strong><small>Review salaries and payroll totals</small></span><b>→</b></button><button class="quick-action" data-goto="settings"><span class="quick-icon">⚙</span><span><strong>Configure payments</strong><small>Set your Stellar asset details</small></span><b>→</b></button></article>
         </div>
         <div class="notice"><span>ⓘ</span><div><strong>Testnet environment</strong><p>WageBridge currently runs in demo mode with local workspace data. Stellar payments can be submitted on Testnet after configuring an asset issuer and connecting a compatible wallet. No real funds are used.</p></div></div>
       </section>

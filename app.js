@@ -35,6 +35,7 @@ function setView(name) {
 }
 function render() { renderOverview(); renderEmployees(); renderPayroll(); renderPayments(); }
 function renderOverview() {
+  document.querySelector("#current-date").textContent = new Intl.DateTimeFormat("en-NG", { weekday:"long", day:"numeric", month:"long", year:"numeric" }).format(new Date()).toUpperCase();
   const active = state.employees.filter(e => e.active !== false);
   document.querySelector("#stat-employees").textContent = active.length;
   document.querySelector("#stat-payroll").textContent = formatNaira(calculatePayroll(active));
