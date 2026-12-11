@@ -198,20 +198,12 @@ document.querySelector("#record-payroll").addEventListener("click", () => {
   const batch={ id:crypto.randomUUID(), period, employeeCount:employees.length, totalNgn:calculatePayroll(employees), assetCode:document.querySelector("#payroll-asset").value, createdAt:new Date().toISOString(), employeeIds:employees.map(e=>e.id) };
   state.batches.push(batch); persist(); render();
   toast("Payroll batch recorded. Open Payment history to submit employee payments.");
-  const rows=document.querySelector("#payment-rows");
-  const batchRows=employees.map(employee=>({ id:crypto.randomUUID(), employeeName:employee.name, amount:"Awaiting conversion", assetCode:batch.assetCode, status:"PENDING", txHash:"", createdAt:batch.createdAt, batchPeriod:period, employeeId:employee.id, batchId:batch.id }));
-  state.payments.push(...batchRows); persist(); renderPayments();
-  const paySection=document.querySelector("#view-payments");
-  if(paySection) {
-    rows.querySelectorAll("tr").forEach((tr,i)=>{ const item=[...state.payments].reverse()[i]; if(item?.status==="PENDING") { const cell=tr.lastElementChild; const button=document.createElement("button"); button.className="row-action"; button.textContent="Pay on Testnet"; button.setAttribute("aria-label", "Pay " + (item.employeeName || "employee") + " on Stellar Testnet"); button.addEventListener("click",()=>{ const emp=state.employees.find(x=>x.id===item.employeeId); const b=state.batches.find(x=>x.id===item.batchId); if(emp&&b) sendTestnetPayment(emp,b); }); cell.replaceChildren(button); } });
-  }
-});
 document.querySelector("#payment-rows").addEventListener("click", e => {
   const button=e.target.closest("button.row-action"); if(!button) return;
   const tr=button.closest("tr"); const index=[...document.querySelectorAll("#payment-rows tr")].indexOf(tr);
   const item=[...state.payments].reverse()[index]; if(!item||!(item.status==="PENDING"||item.status==="FAILED")) return;
   const employee=state.employees.find(x=>x.id===item.employeeId); const batch=state.batches.find(x=>x.id===item.batchId);
-  if(employee&&batch) sendTestnetPayment(employee,batch);
+  if(employee&&batch) { button.disabled=true; sendTestnetPayment(employee,batch).finally(()=>{ if(button.isConnected) button.disabled=false; }); }
 });
 document.querySelector("#settings-form").addEventListener("submit", e => {
   e.preventDefault();
