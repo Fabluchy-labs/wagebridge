@@ -44,6 +44,8 @@ A compatible browser wallet extension such as Freighter is required for the on-c
 
 The integration targets Stellar Testnet only. It builds a Stellar payment operation, asks Freighter to sign it, and submits the signed transaction to the public Testnet Horizon endpoint. Recipients must have the relevant asset trustline. Native XLM payments do not require an asset issuer.
 
+For a complete step-by-step test using Freighter and Testnet XLM, see the [Stellar Testnet payment walkthrough](./TESTNET_PAYMENT_WALKTHROUGH.md).
+
 ## Important limitations
 
 This is an early-stage MVP, not production payroll infrastructure. Employee records, payroll batches and payment history are stored in the current browser's local storage; there is no backend, multi-user authentication, server-side database, role-based access control, automated tax/pension deductions, live foreign-exchange feed, or production payment support. Local storage is not a secure system of record. Do not enter sensitive employee information or use real funds.
