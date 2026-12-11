@@ -31,3 +31,22 @@ export function validateEmployee(employee) {
   if (wallet && !/^G[A-Z2-7]{55}$/.test(wallet)) errors.wallet = "Enter a valid Stellar G… public address, or leave this field empty.";
   return errors;
 }
+
+export function createPaymentLock() {
+  const inFlight = new Set();
+  return {
+    tryAcquire(key) {
+      if (inFlight.has(key)) return false;
+      inFlight.add(key);
+      return true;
+    },
+    release(key) { inFlight.delete(key); }
+  };
+}
+
+export function isStellarTestnet(networkInfo, expectedPassphrase) {
+  if (!networkInfo || networkInfo.error) return false;
+  return networkInfo.network === "TESTNET"
+    && typeof networkInfo.networkPassphrase === "string"
+    && networkInfo.networkPassphrase === expectedPassphrase;
+}

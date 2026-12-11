@@ -51,3 +51,35 @@ test("does not mutate the employee list while calculating payroll", () => {
 test("handles numeric strings and zero without producing NaN", () => {
   assert.equal(calculatePayroll([{salary:"1250.50"},{salary:0}]), 1250.5);
 });
+
+test("payment lock blocks concurrent attempts and permits retry after release", async () => {
+  const { createPaymentLock } = await import("../payroll.js");
+  const lock = createPaymentLock();
+  assert.equal(lock.tryAcquire("batch-1:employee-1"), true);
+  assert.equal(lock.tryAcquire("batch-1:employee-1"), false);
+  lock.release("batch-1:employee-1");
+  assert.equal(lock.tryAcquire("batch-1:employee-1"), true);
+});
+
+test("payment locks are independent for different employees", async () => {
+  const { createPaymentLock } = await import("../payroll.js");
+  const lock = createPaymentLock();
+  assert.equal(lock.tryAcquire("batch-1:employee-1"), true);
+  assert.equal(lock.tryAcquire("batch-1:employee-2"), true);
+});
+
+test("accepts only the expected Stellar Testnet network and passphrase", async () => {
+  const { isStellarTestnet } = await import("../payroll.js");
+  const expected = "Test SDF Network ; September 2015";
+  assert.equal(isStellarTestnet({network:"TESTNET",networkPassphrase:expected},expected), true);
+});
+
+test("rejects Mainnet, other networks, mismatched passphrase and missing network details", async () => {
+  const { isStellarTestnet } = await import("../payroll.js");
+  const expected = "Test SDF Network ; September 2015";
+  assert.equal(isStellarTestnet({network:"PUBLIC",networkPassphrase:"Public Global Stellar Network ; September 2015"},expected), false);
+  assert.equal(isStellarTestnet({network:"FUTURENET",networkPassphrase:"Test SDF Future Network ; October 2022"},expected), false);
+  assert.equal(isStellarTestnet({network:"TESTNET",networkPassphrase:"wrong"},expected), false);
+  assert.equal(isStellarTestnet(undefined,expected), false);
+  assert.equal(isStellarTestnet({error:{message:"Wallet unavailable"}},expected), false);
+});

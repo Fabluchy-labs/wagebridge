@@ -3,6 +3,7 @@ import { calculatePayroll, formatNaira, validateEmployee } from "./payroll.js";
 
 const STORAGE_KEY = "wagebridge.workspace.v1";
 const state = loadState();
+const paymentLock = createPaymentLock();
 let connectedAddress = "";
 let toastTimer;
 
@@ -101,6 +102,9 @@ async function connectWallet() {
     if (!availability.isConnected) throw new Error("Freighter is not installed in this browser.");
     const result = await Freighter.requestAccess();
     if (result.error) throw new Error(result.error.message || "Wallet connection was not approved.");
+    if (typeof Freighter.getNetwork !== "function") throw new Error("Your wallet does not provide network details. Update Freighter and try again.");
+    const networkInfo = await Freighter.getNetwork();
+    if (!isStellarTestnet(networkInfo, Networks.TESTNET)) throw new Error("Your wallet is not confirmed on Stellar Testnet. Switch to Testnet in Freighter, then reconnect.");
     connectedAddress = result.address || "";
     if (!validPublicKey(connectedAddress)) throw new Error("Freighter did not return a valid public address.");
     document.querySelector("#wallet-status-title").textContent = "Wallet connected";
@@ -110,6 +114,10 @@ async function connectWallet() {
   } catch (error) { toast(error.message || "Could not connect to Freighter. Install or unlock the extension and try again."); }
 }
 async function sendTestnetPayment(employee, batch) {
+  const paymentKey = batch.id + ":" + employee.id;
+  if (!paymentLock.tryAcquire(paymentKey)) { toast("A payment attempt for this employee is already in progress."); return; }
+  const release = () => paymentLock.release(paymentKey);
+  try {
   if (!connectedAddress) { toast("Connect your Freighter wallet first."); return; }
   if (!validPublicKey(employee.wallet || "")) { toast("This employee needs a valid Stellar public wallet address."); return; }
   const issuer = state.settings.issuer.trim();
@@ -130,7 +138,10 @@ async function sendTestnetPayment(employee, batch) {
       .setTimeout(180).build();
     const Freighter = window.freighterApi;
     if (!Freighter || typeof Freighter.signTransaction !== "function") throw new Error("Wallet signing API is unavailable. Refresh the page and reconnect your wallet.");
-    const signed = await Freighter.signTransaction(tx.toXDR(), { networkPassphrase: Networks.TESTNET });
+    if (typeof Freighter.getNetwork !== "function") throw new Error("Wallet network details are unavailable. Update Freighter before signing.");
+    const networkInfo = await Freighter.getNetwork();
+    if (!isStellarTestnet(networkInfo, Networks.TESTNET)) throw new Error("Payment blocked: your wallet is no longer confirmed on Stellar Testnet. Switch networks and reconnect.");
+    const signed = await Freighter.signTransaction(tx.toXDR(), { networkPassphrase: networkInfo.networkPassphrase });
     if (signed.error) throw new Error(signed.error.message || "Transaction signing was rejected.");
     const signedXdr = signed.signedTxXdr;
     if (!signedXdr) throw new Error("Wallet did not return a signed transaction.");
@@ -144,7 +155,7 @@ async function sendTestnetPayment(employee, batch) {
     if (pendingPayment) Object.assign(pendingPayment, { amount, assetCode:code, status:"FAILED", txHash:"", error:String(message), createdAt:new Date().toISOString() });
     else state.payments.push({ id:crypto.randomUUID(), employeeId:employee.id, batchId:batch.id, employeeName:employee.name, amount, assetCode:code, status:"FAILED", txHash:"", createdAt:new Date().toISOString(), batchPeriod:batch.period, error:String(message) });
     persist(); render(); toast(`Payment failed: ${String(message).slice(0,150)}`);
-  }
+  } finally { release(); }
 }
 document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
 document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => setView(b.dataset.goto)));
