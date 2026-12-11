@@ -24,3 +24,10 @@ export function createPaymentLock() {
     release(key) { inFlight.delete(key); }
   };
 }
+
+export function isStellarTestnet(networkInfo, expectedPassphrase) {
+  if (!networkInfo || networkInfo.error) return false;
+  return networkInfo.network === "TESTNET"
+    && typeof networkInfo.networkPassphrase === "string"
+    && networkInfo.networkPassphrase === expectedPassphrase;
+}
