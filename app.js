@@ -106,7 +106,7 @@ async function connectWallet() {
     if (result.error) throw new Error(result.error.message || "Wallet connection was not approved.");
     if (typeof Freighter.getNetwork !== "function") throw new Error("Your wallet does not provide network details. Update Freighter and try again.");
     const networkInfo = await Freighter.getNetwork();
-    if (!isStellarTestnet(networkInfo, Networks.TESTNET)) throw new Error("Your wallet is not confirmed on Stellar Testnet. Switch to Testnet in Freighter, then reconnect.");
+    if (!isStellarTestnet(networkInfo, "Test SDF Network ; September 2015")) throw new Error("Your wallet is not confirmed on Stellar Testnet. Switch to Testnet in Freighter, then reconnect.");
     connectedAddress = result.address || "";
     if (!validPublicKey(connectedAddress)) throw new Error("Freighter did not return a valid public address.");
     document.querySelector("#wallet-status-title").textContent = "Wallet connected";
@@ -120,7 +120,6 @@ async function sendTestnetPayment(employee, batch) {
   const paymentKey = batch.id + ":" + employee.id;
   if (!paymentLock.tryAcquire(paymentKey)) { toast("A payment attempt for this employee is already in progress."); return; }
   const release = () => paymentLock.release(paymentKey);
-  try {
   if (!connectedAddress) { toast("Connect your Freighter wallet first."); return; }
   if (!validPublicKey(employee.wallet || "")) { toast("This employee needs a valid Stellar public wallet address."); return; }
   const issuer = state.settings.issuer.trim();
