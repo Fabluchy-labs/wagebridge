@@ -114,3 +114,31 @@ export function getEmployeeSearchState(totalEmployees, matchingEmployees, query)
   if (matchingEmployees === 0 && String(query ?? "").trim()) return "no-results";
   return "results";
 }
+
+
+export function createPendingPayments(employees, batch) {
+  const rate = Number(batch.exchangeRate);
+  if (!Number.isFinite(rate) || rate <= 0) {
+    throw new Error("A valid NGN-per-asset conversion rate is required.");
+  }
+  return employees.map(employee => {
+    const amount = (Number(employee.salary) / rate).toFixed(7);
+    if (!Number.isFinite(Number(amount)) || Number(amount) <= 0) {
+      throw new Error("The converted payment amount must be greater than zero.");
+    }
+    return {
+      id: batch.id + ":" + employee.id,
+      employeeId: employee.id,
+      batchId: batch.id,
+      employeeName: employee.name,
+      amount,
+      assetCode: batch.assetCode,
+      status: "PENDING",
+      txHash: "",
+      createdAt: batch.createdAt,
+      batchPeriod: batch.period,
+      error: "",
+      errorCode: ""
+    };
+  });
+}
