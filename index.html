@@ -86,6 +86,29 @@
     </main>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script>
+    // Keep section navigation usable even if a module or third-party import fails.
+    document.addEventListener("click", function (event) {
+      const trigger = event.target.closest("[data-view], [data-goto]");
+      if (!trigger) return;
+      const name = trigger.dataset.view || trigger.dataset.goto;
+      if (!name) return;
+      const target = document.getElementById("view-" + name);
+      if (!target) return;
+      document.querySelectorAll(".view").forEach(function (view) {
+        view.classList.toggle("active", view === target);
+      });
+      document.querySelectorAll(".nav-item[data-view]").forEach(function (button) {
+        const active = button.dataset.view === name;
+        button.classList.toggle("active", active);
+        if (active) button.setAttribute("aria-current", "page");
+        else button.removeAttribute("aria-current");
+      });
+      const labels = { overview: "Overview", employees: "Employees", payroll: "Payroll", payments: "Payment history", settings: "Settings" };
+      const crumb = document.getElementById("page-crumb");
+      if (crumb) crumb.textContent = labels[name] || name;
+    });
+  </script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
