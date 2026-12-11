@@ -103,3 +103,32 @@ test("CSV export preserves ordinary values and converts null cells to empty stri
     '"Date","Amount"\n"2026-12-11","250000"\n"",""'
   );
 });
+
+
+test("explains a missing recipient trustline without exposing technical errors", async () => {
+  const { getPaymentErrorInfo } = await import("../payroll.js");
+  assert.deepEqual(
+    getPaymentErrorInfo({ response: { data: { extras: { result_codes: { transaction: "tx_failed", operations: ["op_no_trust"] } } } } }),
+    { code: "op_no_trust", message: "The employee's wallet has not added a trustline for this asset. Add the asset trustline on Stellar Testnet, then retry." }
+  );
+});
+
+test("explains insufficient balance and missing Testnet destination", async () => {
+  const { getPaymentErrorInfo } = await import("../payroll.js");
+  assert.match(getPaymentErrorInfo({ message: "tx_insufficient_balance" }).message, /does not have enough funds/);
+  assert.match(getPaymentErrorInfo({ message: "op_no_destination" }).message, /account does not exist yet/);
+});
+
+test("recognizes wallet rejection, unavailable wallet and network failures", async () => {
+  const { getPaymentErrorInfo } = await import("../payroll.js");
+  assert.equal(getPaymentErrorInfo(new Error("User declined access")).code, "user_rejected");
+  assert.match(getPaymentErrorInfo(new Error("Freighter is not installed")).message, /Install or unlock/);
+  assert.match(getPaymentErrorInfo(new Error("Failed to fetch Horizon")).message, /internet connection/);
+});
+
+test("uses a safe generic message for unknown payment errors", async () => {
+  const { getPaymentErrorInfo } = await import("../payroll.js");
+  const result = getPaymentErrorInfo(new Error("sensitive internal detail"));
+  assert.match(result.message, /payment could not be submitted/);
+  assert.doesNotMatch(result.message, /sensitive internal detail/);
+});
