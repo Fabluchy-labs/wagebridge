@@ -29,7 +29,7 @@ function toast(message) {
 }
 function setView(name) {
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === `view-${name}`));
-  document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+  document.querySelectorAll(".nav-item").forEach(b => { const current = b.dataset.view === name; b.classList.toggle("active", current); if (current) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   document.querySelector("#page-crumb").textContent = ({ overview:"Overview", employees:"Employees", payroll:"Payroll", payments:"Payment history", settings:"Settings" })[name];
   render();
 }
@@ -52,7 +52,7 @@ function renderEmployees() {
   const searchState = getEmployeeSearchState(state.employees.length, filtered.length, query);
   document.querySelector("#employee-empty").classList.toggle("hidden", searchState !== "empty");
   document.querySelector("#employee-no-results").classList.toggle("hidden", searchState !== "no-results");
-  document.querySelector("#employee-rows").innerHTML = filtered.map(e => `<tr><td><strong>${escapeHtml(e.name)}</strong><small>${escapeHtml(e.email)}</small></td><td>${escapeHtml(e.role)}</td><td><strong>${formatNaira(e.salary)}</strong></td><td>${e.wallet ? `<span title="${escapeHtml(e.wallet)}">${escapeHtml(e.wallet.slice(0,7))}…${escapeHtml(e.wallet.slice(-5))}</span>` : '<span class="muted">Not added</span>'}</td><td><span class="status">${e.active===false?"Inactive":"Active"}</span></td><td><button class="row-action" data-edit="${e.id}">Edit</button> <button class="row-action" data-delete="${e.id}">Remove</button></td></tr>`).join("");
+  document.querySelector("#employee-rows").innerHTML = filtered.map(e => `<tr><td><strong>${escapeHtml(e.name)}</strong><small>${escapeHtml(e.email)}</small></td><td>${escapeHtml(e.role)}</td><td><strong>${formatNaira(e.salary)}</strong></td><td>${e.wallet ? `<span title="${escapeHtml(e.wallet)}">${escapeHtml(e.wallet.slice(0,7))}…${escapeHtml(e.wallet.slice(-5))}</span>` : '<span class="muted">Not added</span>'}</td><td><span class="status">${e.active===false?"Inactive":"Active"}</span></td><td><button class="row-action" data-edit="${e.id}" aria-label="Edit ${escapeHtml(e.name)}">Edit</button> <button class="row-action" data-delete="${e.id}" aria-label="Remove ${escapeHtml(e.name)}">Remove</button></td></tr>`).join("");
 }
 function renderPayroll() {
   const active = state.employees.filter(e => e.active !== false);
@@ -64,7 +64,7 @@ function renderPayments() {
   const rows = document.querySelector("#payment-rows");
   const items = [...state.payments].reverse();
   document.querySelector("#payment-empty").classList.toggle("hidden", items.length > 0);
-  rows.innerHTML = items.map(p => `<tr><td>${new Date(p.createdAt).toLocaleDateString()}</td><td><strong>${escapeHtml(p.employeeName || p.label)}</strong><small>${escapeHtml(p.batchPeriod || "Payroll")}</small></td><td><strong>${escapeHtml(p.amount)}</strong></td><td>${escapeHtml(p.assetCode)}</td><td><span class="status ${p.status==="SUCCESS"?"":p.status==="FAILED"?"failed":"pending"}">${escapeHtml(p.status)}</span>${p.status==="FAILED" && p.error ? `<small class="muted">${escapeHtml(p.error)}</small>` : ""}</td><td>${p.txHash ? `<a class="row-action" href="https://stellar.expert/explorer/testnet/tx/${encodeURIComponent(p.txHash)}" target="_blank" rel="noopener noreferrer">View tx ↗</a>` : (p.status==="PENDING" || p.status==="FAILED") ? `<button class="row-action" data-pay="${p.id}">Pay on Testnet</button>` : '<span class="muted">Not on-chain</span>'}</td></tr>`).join("");
+  rows.innerHTML = items.map(p => `<tr><td>${new Date(p.createdAt).toLocaleDateString()}</td><td><strong>${escapeHtml(p.employeeName || p.label)}</strong><small>${escapeHtml(p.batchPeriod || "Payroll")}</small></td><td><strong>${escapeHtml(p.amount)}</strong></td><td>${escapeHtml(p.assetCode)}</td><td><span class="status ${p.status==="SUCCESS"?"":p.status==="FAILED"?"failed":"pending"}">${escapeHtml(p.status)}</span>${p.status==="FAILED" && p.error ? `<small class="muted">${escapeHtml(p.error)}</small>` : ""}</td><td>${p.txHash ? `<a class="row-action" href="https://stellar.expert/explorer/testnet/tx/${encodeURIComponent(p.txHash)}" target="_blank" rel="noopener noreferrer">View tx ↗</a>` : (p.status==="PENDING" || p.status==="FAILED") ? `<button class="row-action" data-pay="${p.id}" aria-label="Pay ${escapeHtml(p.employeeName || p.label || "employee")} on Stellar Testnet">Pay on Testnet</button>` : '<span class="muted">Not on-chain</span>'}</td></tr>`).join("");
 }
 function showEmployeeForm(employee) {
   const form = document.querySelector("#employee-form");
@@ -202,7 +202,7 @@ document.querySelector("#record-payroll").addEventListener("click", () => {
   state.payments.push(...batchRows); persist(); renderPayments();
   const paySection=document.querySelector("#view-payments");
   if(paySection) {
-    rows.querySelectorAll("tr").forEach((tr,i)=>{ const item=[...state.payments].reverse()[i]; if(item?.status==="PENDING") { const cell=tr.lastElementChild; const button=document.createElement("button"); button.className="row-action"; button.textContent="Pay on Testnet"; button.addEventListener("click",()=>{ const emp=state.employees.find(x=>x.id===item.employeeId); const b=state.batches.find(x=>x.id===item.batchId); if(emp&&b) sendTestnetPayment(emp,b); }); cell.replaceChildren(button); } });
+    rows.querySelectorAll("tr").forEach((tr,i)=>{ const item=[...state.payments].reverse()[i]; if(item?.status==="PENDING") { const cell=tr.lastElementChild; const button=document.createElement("button"); button.className="row-action"; button.textContent="Pay on Testnet"; button.setAttribute("aria-label", "Pay " + (item.employeeName || "employee") + " on Stellar Testnet"); button.addEventListener("click",()=>{ const emp=state.employees.find(x=>x.id===item.employeeId); const b=state.batches.find(x=>x.id===item.batchId); if(emp&&b) sendTestnetPayment(emp,b); }); cell.replaceChildren(button); } });
   }
 });
 document.querySelector("#payment-rows").addEventListener("click", e => {

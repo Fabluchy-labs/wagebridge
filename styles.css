@@ -148,3 +148,39 @@
 .view{padding-top:25px}
 /* Employee form validation feedback */
 .field-error{display:none;color:#b94a42;font-size:10px;font-weight:500;line-height:1.4}.field-error.visible{display:block}.form-grid input[aria-invalid="true"]{border-color:#d65b52;background:#fffafa}.form-grid input[aria-invalid="true"]:focus{box-shadow:0 0 0 3px #d65b5220}
+
+/* Keyboard and assistive-technology affordances */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 30;
+  padding: 10px 14px;
+  border-radius: 7px;
+  background: #fff;
+  color: #17315f;
+  border: 2px solid #2864e8;
+  font-size: 12px;
+  font-weight: 700;
+  transform: translateY(-160%);
+}
+.skip-link:focus {
+  transform: translateY(0);
+}
+:where(button, a, input, select, textarea, [tabindex="0"]):focus-visible {
+  outline: 3px solid #2864e8;
+  outline-offset: 3px;
+}
+.nav-item[aria-current="page"] {
+  color: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
