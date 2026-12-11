@@ -1,5 +1,5 @@
 import { Horizon, Networks, Asset, Operation, TransactionBuilder, BASE_FEE } from "https://esm.sh/@stellar/stellar-sdk@16.4.1?bundle&target=es2022";
-import { calculatePayroll, formatNaira, createPaymentLock } from "./payroll.js";
+import { calculatePayroll, formatNaira, createPaymentLock, isStellarTestnet } from "./payroll.js";
 
 const STORAGE_KEY = "wagebridge.workspace.v1";
 const state = loadState();
@@ -87,6 +87,9 @@ async function connectWallet() {
     if (!availability.isConnected) throw new Error("Freighter is not installed in this browser.");
     const result = await Freighter.requestAccess();
     if (result.error) throw new Error(result.error.message || "Wallet connection was not approved.");
+    if (typeof Freighter.getNetwork !== "function") throw new Error("Your wallet does not provide network details. Update Freighter/Varial and try again.");
+    const networkInfo = await Freighter.getNetwork();
+    if (!isStellarTestnet(networkInfo, Networks.TESTNET)) throw new Error("Your wallet is not confirmed on Stellar Testnet. Switch to Testnet in Freighter, then reconnect.");
     connectedAddress = result.address || "";
     if (!validPublicKey(connectedAddress)) throw new Error("Freighter did not return a valid public address.");
     document.querySelector("#wallet-status-title").textContent = "Wallet connected";
@@ -119,7 +122,10 @@ async function sendTestnetPayment(employee, batch) {
       .setTimeout(180).build();
     const Freighter = window.freighterApi;
     if (!Freighter || typeof Freighter.signTransaction !== "function") throw new Error("Wallet signing API is unavailable. Refresh the page and reconnect your wallet.");
-    const signed = await Freighter.signTransaction(tx.toXDR(), { networkPassphrase: Networks.TESTNET });
+    if (typeof Freighter.getNetwork !== "function") throw new Error("Wallet network details are unavailable. Update Freighter/Varial before signing.");
+    const networkInfo = await Freighter.getNetwork();
+    if (!isStellarTestnet(networkInfo, Networks.TESTNET)) throw new Error("Payment blocked: your wallet is no longer confirmed on Stellar Testnet. Switch networks and reconnect.");
+    const signed = await Freighter.signTransaction(tx.toXDR(), { networkPassphrase: networkInfo.networkPassphrase });
     if (signed.error) throw new Error(signed.error.message || "Transaction signing was rejected.");
     if (!signed.signedTxXdr) throw new Error("Wallet did not return a signed transaction.");
     const signedTx = TransactionBuilder.fromXDR(signed.signedTxXdr, Networks.TESTNET);
