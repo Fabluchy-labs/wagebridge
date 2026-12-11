@@ -11,3 +11,16 @@ export function formatNaira(amount) {
     minimumFractionDigits: 2
   }).format(Number(amount) || 0);
 }
+
+
+export function createPaymentLock() {
+  const inFlight = new Set();
+  return {
+    tryAcquire(key) {
+      if (inFlight.has(key)) return false;
+      inFlight.add(key);
+      return true;
+    },
+    release(key) { inFlight.delete(key); }
+  };
+}
