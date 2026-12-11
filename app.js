@@ -165,10 +165,10 @@ document.querySelector("#employee-rows").addEventListener("click", e => {
 document.querySelector("#employee-form").addEventListener("submit", e => {
   e.preventDefault();
   const id=document.querySelector("#employee-id").value;
-  const wallet=document.querySelector("#employee-wallet").value.trim().toUpperCase();
-  if (wallet && !validPublicKey(wallet)) { toast("Stellar wallet must be a valid G… public address."); return; }
-  const employee={ id:id||crypto.randomUUID(), name:document.querySelector("#employee-name").value.trim(), email:document.querySelector("#employee-email").value.trim(), role:document.querySelector("#employee-role").value.trim(), salary:Number(document.querySelector("#employee-salary").value), wallet, active:true };
-  if (!employee.name || !employee.email || !employee.role || !(employee.salary>0)) { toast("Complete all required fields with a valid salary."); return; }
+  const employee={ id:id||crypto.randomUUID(), name:document.querySelector("#employee-name").value.trim(), email:document.querySelector("#employee-email").value.trim(), role:document.querySelector("#employee-role").value.trim(), salary:Number(document.querySelector("#employee-salary").value), wallet:document.querySelector("#employee-wallet").value.trim().toUpperCase(), active:true };
+  const errors=validateEmployee(employee);
+  if (Object.keys(errors).length) { showEmployeeErrors(errors); return; }
+  clearEmployeeErrors();
   const index=state.employees.findIndex(x=>x.id===id);
   if(index>=0) state.employees[index]={...state.employees[index],...employee}; else state.employees.push(employee);
   persist(); closeEmployeeForm(); render(); toast(index>=0?"Employee updated.":"Employee added.");
