@@ -1,5 +1,5 @@
 import { Horizon, Networks, Asset, Operation, TransactionBuilder, BASE_FEE } from "https://esm.sh/@stellar/stellar-sdk@16.4.1?bundle&target=es2022";
-import { calculatePayroll, formatNaira } from "./payroll.js";
+import { calculatePayroll, formatNaira, toCsv } from "./payroll.js";
 
 const STORAGE_KEY = "wagebridge.workspace.v1";
 const state = loadState();
@@ -196,7 +196,7 @@ document.querySelector("#clear-local-data").addEventListener("click", () => {
 });
 document.querySelector("#export-history").addEventListener("click", () => {
   const rows=[["Date","Employee","Amount","Asset","Status","Transaction hash"],...state.payments.map(p=>[p.createdAt,p.employeeName||p.label,p.amount,p.assetCode,p.status,p.txHash||""])];
-  const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");
+  const csv=toCsv(rows);
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); const a=document.createElement("a"); a.href=url; a.download="wagebridge-payment-history.csv"; a.click(); URL.revokeObjectURL(url);
 });
 document.querySelector("#payroll-period").value=new Date().toISOString().slice(0,7);
