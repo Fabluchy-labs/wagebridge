@@ -11,3 +11,11 @@ export function formatNaira(amount) {
     minimumFractionDigits: 2
   }).format(Number(amount) || 0);
 }
+
+
+export function toCsv(rows) {
+  return rows.map(row => row.map(value => {
+    const text = String(value ?? "");
+    return '"' + text.replace(/"/g, '""') + '"';
+  }).join(",")).join("\n");
+}
