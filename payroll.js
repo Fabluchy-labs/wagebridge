@@ -50,3 +50,10 @@ export function isStellarTestnet(networkInfo, expectedPassphrase) {
     && typeof networkInfo.networkPassphrase === "string"
     && networkInfo.networkPassphrase === expectedPassphrase;
 }
+
+export function toCsv(rows) {
+  return rows.map(row => row.map(value => {
+    const text = String(value ?? "");
+    return '"' + text.replace(/"/g, '""') + '"';
+  }).join(",")).join("\n");
+}
