@@ -1,4 +1,4 @@
-import { calculatePayroll, formatNaira, validateEmployee, toCsv, getPaymentErrorInfo, getEmployeeSearchState, createPaymentLock, isStellarTestnet } from "./payroll.js";
+import { calculatePayroll, formatNaira, validateEmployee, toCsv, getPaymentErrorInfo, getEmployeeSearchState, createPaymentLock, isStellarTestnet, createPendingPayments } from "./payroll.js";
 
 const STORAGE_KEY = "wagebridge.workspace.v1";
 const state = loadState();
@@ -116,22 +116,23 @@ async function connectWallet() {
   } catch (error) { toast(error.message || "Could not connect to Freighter. Install or unlock the extension and try again."); }
 }
 async function sendTestnetPayment(employee, batch) {
-  const { Horizon, Networks, Asset, Operation, TransactionBuilder, BASE_FEE } = await import("https://esm.sh/@stellar/stellar-sdk@16.4.1?bundle&target=es2022");
   const paymentKey = batch.id + ":" + employee.id;
   if (!paymentLock.tryAcquire(paymentKey)) { toast("A payment attempt for this employee is already in progress."); return; }
   const release = () => paymentLock.release(paymentKey);
-  if (!connectedAddress) { toast("Connect your Freighter wallet first."); return; }
-  if (!validPublicKey(employee.wallet || "")) { toast("This employee needs a valid Stellar public wallet address."); return; }
-  const issuer = state.settings.issuer.trim();
-  const code = (batch.assetCode || state.settings.assetCode).trim().toUpperCase();
-  if (code !== "XLM" && !validPublicKey(issuer)) { toast("Add a valid Testnet asset issuer in Settings first."); return; }
-  if (!/^[A-Z0-9]{1,12}$/.test(code)) { toast("Asset code must contain 1–12 letters or numbers."); return; }
-  const rate = Number(document.querySelector("#exchange-rate").value);
-  if (!(rate > 0)) { toast("Enter a verified NGN-per-token conversion rate in the payroll form."); return; }
-  const amount = (Number(employee.salary) / rate).toFixed(7);
-  if (!(Number(amount) > 0)) { toast("The converted payment amount must be greater than zero."); return; }
-  const pendingPayment = state.payments.find(p => p.employeeId === employee.id && p.batchId === batch.id && (p.status === "PENDING" || p.status === "FAILED"));
+  const pendingPayment = state.payments.find(p => p.employeeId === employee.id && p.batchId === batch.id);
   try {
+    if (!connectedAddress) throw new Error("Connect your Freighter wallet first.");
+    if (!validPublicKey(employee.wallet || "")) throw new Error("This employee needs a valid Stellar public wallet address.");
+    const issuer = String(state.settings.issuer || "").trim();
+    const code = String(batch.assetCode || state.settings.assetCode).trim().toUpperCase();
+    if (code !== "XLM" && !validPublicKey(issuer)) throw new Error("Add a valid Testnet asset issuer in Settings first.");
+    if (!/^[A-Z0-9]{1,12}$/.test(code)) throw new Error("Asset code must contain 1–12 letters or numbers.");
+    const rate = Number(batch.exchangeRate);
+    if (!(rate > 0) || !Number.isFinite(rate)) throw new Error("This payroll batch has no saved conversion rate. Record a new batch with a valid rate.");
+    const amount = pendingPayment?.amount || (Number(employee.salary) / rate).toFixed(7);
+    if (!(Number(amount) > 0) || !Number.isFinite(Number(amount))) throw new Error("The converted payment amount must be greater than zero.");
+
+    const { Horizon, Networks, Asset, Operation, TransactionBuilder, BASE_FEE } = await import("https://esm.sh/@stellar/stellar-sdk@16.4.1?bundle&target=es2022");
     const server = new Horizon.Server("https://horizon-testnet.stellar.org");
     const source = await server.loadAccount(connectedAddress);
     const asset = code === "XLM" ? Asset.native() : new Asset(code, issuer);
@@ -149,14 +150,12 @@ async function sendTestnetPayment(employee, batch) {
     if (!signedXdr) throw new Error("Wallet did not return a signed transaction.");
     const signedTx = TransactionBuilder.fromXDR(signedXdr, Networks.TESTNET);
     const result = await server.submitTransaction(signedTx);
-    if (pendingPayment) Object.assign(pendingPayment, { amount, assetCode:code, status:"SUCCESS", txHash:result.hash, createdAt:new Date().toISOString(), error:"" });
-    else state.payments.push({ id: crypto.randomUUID(), employeeId:employee.id, batchId:batch.id, employeeName:employee.name, amount, assetCode:code, status:"SUCCESS", txHash:result.hash, createdAt:new Date().toISOString(), batchPeriod:batch.period });
+    Object.assign(pendingPayment, { amount, assetCode:code, status:"SUCCESS", txHash:result.hash, createdAt:new Date().toISOString(), error:"", errorCode:"" });
     persist(); render(); toast("Testnet payment submitted successfully.");
   } catch (error) {
     const failure = getPaymentErrorInfo(error);
     console.warn("Stellar Testnet payment failed", { resultCode: failure.code });
-    if (pendingPayment) Object.assign(pendingPayment, { amount, assetCode:code, status:"FAILED", txHash:"", error:failure.message, errorCode:failure.code, createdAt:new Date().toISOString() });
-    else state.payments.push({ id:crypto.randomUUID(), employeeId:employee.id, batchId:batch.id, employeeName:employee.name, amount, assetCode:code, status:"FAILED", txHash:"", createdAt:new Date().toISOString(), batchPeriod:batch.period, error:failure.message, errorCode:failure.code });
+    if (pendingPayment) Object.assign(pendingPayment, { status:"FAILED", txHash:"", error:failure.message, errorCode:failure.code, createdAt:new Date().toISOString() });
     persist(); render(); toast(failure.message);
   } finally { release(); }
 }
@@ -194,9 +193,16 @@ document.querySelector("#record-payroll").addEventListener("click", () => {
   const period=document.querySelector("#payroll-period").value;
   if(!period) { toast("Choose a payroll period."); return; }
   if(state.batches.some(b=>b.period===period)) { toast("A payroll batch for this period already exists."); return; }
-  const batch={ id:crypto.randomUUID(), period, employeeCount:employees.length, totalNgn:calculatePayroll(employees), assetCode:document.querySelector("#payroll-asset").value, createdAt:new Date().toISOString(), employeeIds:employees.map(e=>e.id) };
-  state.batches.push(batch); persist(); render();
-  toast("Payroll batch recorded. Open Payment history to submit employee payments.");
+  const exchangeRate=Number(document.querySelector("#exchange-rate").value);
+  if(!Number.isFinite(exchangeRate) || exchangeRate<=0) { toast("Enter a valid NGN-per-asset conversion rate before recording payroll."); document.querySelector("#exchange-rate").focus(); return; }
+  const batch={ id:crypto.randomUUID(), period, employeeCount:employees.length, totalNgn:calculatePayroll(employees), assetCode:document.querySelector("#payroll-asset").value, exchangeRate, createdAt:new Date().toISOString(), employeeIds:employees.map(e=>e.id) };
+  let pendingPayments;
+  try { pendingPayments=createPendingPayments(employees,batch); }
+  catch(error) { toast(error.message || "Could not prepare employee payment records."); return; }
+  state.batches.push(batch);
+  state.payments.push(...pendingPayments);
+  persist(); render();
+  toast("Payroll batch recorded with pending employee payments. Open Payment history when you're ready to pay.");
 });
 document.querySelector("#payment-rows").addEventListener("click", e => {
   const button=e.target.closest("button.row-action"); if(!button) return;
