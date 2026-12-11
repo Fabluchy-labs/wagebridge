@@ -87,6 +87,8 @@ Recording a batch does not move funds. It creates pending payment records for th
 
 WageBridge sends each payment separately. The in-flight payment lock prevents duplicate simultaneous submissions for the same employee and batch. If a payment fails, read the explanation in Payment history, correct the issue, and retry.
 
+**Important:** approving a transaction in Freighter only signs it; it does not prove that the network has accepted and settled the payment. Treat the payment as complete only after WageBridge reports success and the transaction hash opens as successful on the Stellar Testnet explorer.
+
 ## 8. Verify the transaction
 
 1. In Payment history, find the successful payment.
