@@ -132,3 +132,13 @@ test("uses a safe generic message for unknown payment errors", async () => {
   assert.match(result.message, /payment could not be submitted/);
   assert.doesNotMatch(result.message, /sensitive internal detail/);
 });
+
+
+test("distinguishes an empty employee directory from a search with no matches", async () => {
+  const { getEmployeeSearchState } = await import("../payroll.js");
+  assert.equal(getEmployeeSearchState(0, 0, ""), "empty");
+  assert.equal(getEmployeeSearchState(0, 0, "Ada"), "empty");
+  assert.equal(getEmployeeSearchState(4, 0, "missing"), "no-results");
+  assert.equal(getEmployeeSearchState(4, 4, ""), "results");
+  assert.equal(getEmployeeSearchState(4, 2, "ada"), "results");
+});
