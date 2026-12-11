@@ -13,12 +13,13 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="app-shell">
     <aside class="sidebar">
       <a class="brand" href="#" aria-label="WageBridge home"><span class="brand-mark">W</span><span>Wage<span class="brand-light">Bridge</span></span></a>
       <div class="workspace-label">WORKSPACE</div>
       <nav class="side-nav" aria-label="Main navigation">
-        <button class="nav-item active" data-view="overview"><span>▦</span> Overview</button>
+        <button class="nav-item active" data-view="overview" aria-current="page"><span>▦</span> Overview</button>
         <button class="nav-item" data-view="employees"><span>♙</span> Employees</button>
         <button class="nav-item" data-view="payroll"><span>↗</span> Payroll</button>
         <button class="nav-item" data-view="payments"><span>⇄</span> Payment history</button>
@@ -31,7 +32,7 @@
       </div>
     </aside>
 
-    <main class="main-area">
+    <main class="main-area" id="main-content" tabindex="-1">
       <header class="topbar">
         <div class="breadcrumb">Workspace <span>/</span> <strong id="page-crumb">Overview</strong></div>
         <div class="top-actions"><span class="testnet-tag">TESTNET MODE</span><button class="wallet-button" id="connect-wallet">Connect wallet</button></div>
@@ -54,8 +55,8 @@
 
       <section class="view" id="view-employees">
         <div class="page-heading"><div><p class="eyebrow">YOUR PEOPLE</p><h1>Employees<span class="heading-dot">.</span></h1><p class="muted">Manage employee details and monthly salary records.</p></div><button class="primary-button" id="open-employee-form">＋ Add employee</button></div>
-        <div class="toolbar"><input id="employee-search" class="search-input" type="search" placeholder="Search by name, email or role…" /><span id="employee-count" class="muted small-text">0 employees</span></div>
-        <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>EMPLOYEE</th><th>ROLE</th><th>MONTHLY SALARY</th><th>STELLAR WALLET</th><th>STATUS</th><th></th></tr></thead><tbody id="employee-rows"></tbody></table></div><div id="employee-empty" class="empty-state"><div class="empty-icon">♙</div><strong>Your team starts here</strong><p>Add your first employee to prepare a payroll.</p><button class="primary-button small-button" id="empty-add-employee">Add employee</button></div>
+        <div class="toolbar"><input id="employee-search" class="search-input" type="search" aria-label="Search employees by name, email or role" placeholder="Search by name, email or role…" /><span id="employee-count" class="muted small-text">0 employees</span></div>
+        <div class="panel table-panel"><div class="table-wrap" role="region" aria-label="Employee directory table" tabindex="0"><table aria-label="Employee directory"><thead><tr><th scope="col">EMPLOYEE</th><th>ROLE</th><th>MONTHLY SALARY</th><th>STELLAR WALLET</th><th>STATUS</th><th></th></tr></thead><tbody id="employee-rows"></tbody></table></div><div id="employee-empty" class="empty-state"><div class="empty-icon">♙</div><strong>Your team starts here</strong><p>Add your first employee to prepare a payroll.</p><button class="primary-button small-button" id="empty-add-employee">Add employee</button></div>
           <div id="employee-no-results" class="empty-state hidden" role="status" aria-live="polite"><div class="empty-icon">⌕</div><strong>No employees found</strong><p>Try another name, email or role, or clear your search to see everyone.</p><button type="button" class="secondary-button small-button" id="clear-employee-search">Clear search</button></div></div>
         <form id="employee-form" class="panel form-panel hidden" novalidate>
           <div class="panel-heading"><div><h2 id="employee-form-title">Add employee</h2><p>Enter the employee’s details below.</p></div><button type="button" class="icon-button" id="close-employee-form" aria-label="Close">✕</button></div>
@@ -73,7 +74,7 @@
 
       <section class="view" id="view-payments">
         <div class="page-heading"><div><p class="eyebrow">AUDIT TRAIL</p><h1>Payment history<span class="heading-dot">.</span></h1><p class="muted">Payroll batches and on-chain transaction references.</p></div><button class="secondary-button" id="export-history">↓ Export CSV</button></div>
-        <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>DATE</th><th>EMPLOYEE / BATCH</th><th>AMOUNT</th><th>ASSET</th><th>STATUS</th><th>REFERENCE</th></tr></thead><tbody id="payment-rows"></tbody></table></div><div id="payment-empty" class="empty-state"><div class="empty-icon">⇄</div><strong>No payments recorded</strong><p>When you record a payroll batch, it will show here.</p></div></div>
+        <div class="panel table-panel"><div class="table-wrap" role="region" aria-label="Payment history table" tabindex="0"><table aria-label="Payment history"><thead><tr><th scope="col">DATE</th><th>EMPLOYEE / BATCH</th><th>AMOUNT</th><th>ASSET</th><th>STATUS</th><th>REFERENCE</th></tr></thead><tbody id="payment-rows"></tbody></table></div><div id="payment-empty" class="empty-state"><div class="empty-icon">⇄</div><strong>No payments recorded</strong><p>When you record a payroll batch, it will show here.</p></div></div>
       </section>
 
       <section class="view" id="view-settings">
