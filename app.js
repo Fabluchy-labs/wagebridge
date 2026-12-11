@@ -198,6 +198,7 @@ document.querySelector("#record-payroll").addEventListener("click", () => {
   const batch={ id:crypto.randomUUID(), period, employeeCount:employees.length, totalNgn:calculatePayroll(employees), assetCode:document.querySelector("#payroll-asset").value, createdAt:new Date().toISOString(), employeeIds:employees.map(e=>e.id) };
   state.batches.push(batch); persist(); render();
   toast("Payroll batch recorded. Open Payment history to submit employee payments.");
+});
 document.querySelector("#payment-rows").addEventListener("click", e => {
   const button=e.target.closest("button.row-action"); if(!button) return;
   const tr=button.closest("tr"); const index=[...document.querySelectorAll("#payment-rows tr")].indexOf(tr);
