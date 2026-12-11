@@ -1,5 +1,5 @@
 import { Horizon, Networks, Asset, Operation, TransactionBuilder, BASE_FEE } from "https://esm.sh/@stellar/stellar-sdk@16.4.1?bundle&target=es2022";
-import { calculatePayroll, formatNaira, validateEmployee, toCsv } from "./payroll.js";
+import { calculatePayroll, formatNaira, validateEmployee, toCsv, getPaymentErrorInfo } from "./payroll.js";
 
 const STORAGE_KEY = "wagebridge.workspace.v1";
 const state = loadState();
@@ -62,7 +62,7 @@ function renderPayments() {
   const rows = document.querySelector("#payment-rows");
   const items = [...state.payments].reverse();
   document.querySelector("#payment-empty").classList.toggle("hidden", items.length > 0);
-  rows.innerHTML = items.map(p => `<tr><td>${new Date(p.createdAt).toLocaleDateString()}</td><td><strong>${escapeHtml(p.employeeName || p.label)}</strong><small>${escapeHtml(p.batchPeriod || "Payroll")}</small></td><td><strong>${escapeHtml(p.amount)}</strong></td><td>${escapeHtml(p.assetCode)}</td><td><span class="status ${p.status==="SUCCESS"?"":p.status==="FAILED"?"failed":"pending"}">${escapeHtml(p.status)}</span></td><td>${p.txHash ? `<a class="row-action" href="https://stellar.expert/explorer/testnet/tx/${encodeURIComponent(p.txHash)}" target="_blank" rel="noopener noreferrer">View tx ↗</a>` : (p.status==="PENDING" || p.status==="FAILED") ? `<button class="row-action" data-pay="${p.id}">Pay on Testnet</button>` : '<span class="muted">Not on-chain</span>'}</td></tr>`).join("");
+  rows.innerHTML = items.map(p => `<tr><td>${new Date(p.createdAt).toLocaleDateString()}</td><td><strong>${escapeHtml(p.employeeName || p.label)}</strong><small>${escapeHtml(p.batchPeriod || "Payroll")}</small></td><td><strong>${escapeHtml(p.amount)}</strong></td><td>${escapeHtml(p.assetCode)}</td><td><span class="status ${p.status==="SUCCESS"?"":p.status==="FAILED"?"failed":"pending"}">${escapeHtml(p.status)}</span>${p.status==="FAILED" && p.error ? `<small class="muted">${escapeHtml(p.error)}</small>` : ""}</td><td>${p.txHash ? `<a class="row-action" href="https://stellar.expert/explorer/testnet/tx/${encodeURIComponent(p.txHash)}" target="_blank" rel="noopener noreferrer">View tx ↗</a>` : (p.status==="PENDING" || p.status==="FAILED") ? `<button class="row-action" data-pay="${p.id}">Pay on Testnet</button>` : '<span class="muted">Not on-chain</span>'}</td></tr>`).join("");
 }
 function showEmployeeForm(employee) {
   const form = document.querySelector("#employee-form");
@@ -151,10 +151,11 @@ async function sendTestnetPayment(employee, batch) {
     else state.payments.push({ id: crypto.randomUUID(), employeeId:employee.id, batchId:batch.id, employeeName:employee.name, amount, assetCode:code, status:"SUCCESS", txHash:result.hash, createdAt:new Date().toISOString(), batchPeriod:batch.period });
     persist(); render(); toast("Testnet payment submitted successfully.");
   } catch (error) {
-    const message = error?.response?.data?.extras?.result_codes?.operations?.[0] || error.message || "Payment failed.";
-    if (pendingPayment) Object.assign(pendingPayment, { amount, assetCode:code, status:"FAILED", txHash:"", error:String(message), createdAt:new Date().toISOString() });
-    else state.payments.push({ id:crypto.randomUUID(), employeeId:employee.id, batchId:batch.id, employeeName:employee.name, amount, assetCode:code, status:"FAILED", txHash:"", createdAt:new Date().toISOString(), batchPeriod:batch.period, error:String(message) });
-    persist(); render(); toast(`Payment failed: ${String(message).slice(0,150)}`);
+    const failure = getPaymentErrorInfo(error);
+    console.warn("Stellar Testnet payment failed", { resultCode: failure.code });
+    if (pendingPayment) Object.assign(pendingPayment, { amount, assetCode:code, status:"FAILED", txHash:"", error:failure.message, errorCode:failure.code, createdAt:new Date().toISOString() });
+    else state.payments.push({ id:crypto.randomUUID(), employeeId:employee.id, batchId:batch.id, employeeName:employee.name, amount, assetCode:code, status:"FAILED", txHash:"", createdAt:new Date().toISOString(), batchPeriod:batch.period, error:failure.message, errorCode:failure.code });
+    persist(); render(); toast(failure.message);
   } finally { release(); }
 }
 document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
