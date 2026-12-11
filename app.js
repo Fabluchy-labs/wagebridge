@@ -241,3 +241,4 @@ document.querySelector("#export-history").addEventListener("click", () => {
 });
 document.querySelector("#payroll-period").value=new Date().toISOString().slice(0,7);
 render();
+setInterval(updateGreeting, 60_000);
