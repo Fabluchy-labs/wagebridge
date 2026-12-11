@@ -1,4 +1,3 @@
-import { Horizon, Networks, Asset, Operation, TransactionBuilder, BASE_FEE } from "https://esm.sh/@stellar/stellar-sdk@16.4.1?bundle&target=es2022";
 import { calculatePayroll, formatNaira, validateEmployee, toCsv, getPaymentErrorInfo, getEmployeeSearchState, createPaymentLock, isStellarTestnet } from "./payroll.js";
 
 const STORAGE_KEY = "wagebridge.workspace.v1";
@@ -117,6 +116,7 @@ async function connectWallet() {
   } catch (error) { toast(error.message || "Could not connect to Freighter. Install or unlock the extension and try again."); }
 }
 async function sendTestnetPayment(employee, batch) {
+  const { Horizon, Networks, Asset, Operation, TransactionBuilder, BASE_FEE } = await import("https://esm.sh/@stellar/stellar-sdk@16.4.1?bundle&target=es2022");
   const paymentKey = batch.id + ":" + employee.id;
   if (!paymentLock.tryAcquire(paymentKey)) { toast("A payment attempt for this employee is already in progress."); return; }
   const release = () => paymentLock.release(paymentKey);
