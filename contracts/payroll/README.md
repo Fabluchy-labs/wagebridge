@@ -8,7 +8,7 @@ A Rust smart contract for employer-authorized batch payouts using Stellar's stan
 - Batch size is limited to 1–50 payments.
 - Amounts must be positive.
 - Duplicate recipients and paying the employer as a recipient are rejected.
-- A batch ID can only be processed once per employer.
+- A batch ID can only be processed once per employer while its replay marker is available. The marker is extended to the network maximum TTL; after expiry, it may need restoration from the Soroban Expired State Stack before replay checks can recognize it.
 - Each successful payment emits a `PayrollPayment` event.
 - Soroban transaction atomicity means a failed transfer reverts the whole batch.
 
