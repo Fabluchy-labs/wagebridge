@@ -14,7 +14,48 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
-  <div class="app-shell">
+  
+  <section class="marketing-landing" id="marketing-landing" aria-labelledby="landing-title">
+    <header class="landing-header">
+      <a class="brand landing-brand" href="#top" aria-label="WageBridge home"><span class="brand-mark">W</span><span>Wage<span class="brand-light">Bridge</span></span></a>
+      <span class="landing-network"><i></i> STELLAR TESTNET DEMO</span>
+    </header>
+    <div class="landing-hero" id="top">
+      <div class="landing-copy">
+        <p class="landing-eyebrow">PAYROLL THAT MOVES WITH YOUR TEAM</p>
+        <h1 id="landing-title">Pay your people.<br><span>Across borders.</span></h1>
+        <p class="landing-lede">WageBridge helps growing teams organise payroll in naira and prepare transparent digital payments on Stellar.</p>
+        <div class="landing-actions">
+          <button class="primary-button landing-primary" id="start-sample-demo">Explore the sample workspace <span aria-hidden="true">→</span></button>
+          <button class="secondary-button landing-secondary" id="open-empty-dashboard">Open dashboard</button>
+        </div>
+        <p class="landing-disclaimer">A product demo on Stellar Testnet. No real funds are moved.</p>
+      </div>
+      <div class="landing-preview" aria-label="Illustrative payroll summary">
+        <div class="preview-top"><span class="preview-dot"></span><span>WAGEBRIDGE · WORKSPACE</span><b>TESTNET</b></div>
+        <div class="preview-label">MONTHLY PAYROLL</div>
+        <div class="preview-total">₦1,450,000<span>.00</span></div>
+        <div class="preview-sub">4 team members · Sample data</div>
+        <div class="preview-rule"></div>
+        <div class="preview-row"><span><i class="preview-avatar">AO</i><span><strong>Ada Okafor</strong><small>Product Designer</small></span></span><b>₦450,000</b></div>
+        <div class="preview-row"><span><i class="preview-avatar purple">DM</i><span><strong>Daniel Musa</strong><small>Software Engineer</small></span></span><b>₦350,000</b></div>
+        <div class="preview-row"><span><i class="preview-avatar green">CN</i><span><strong>Chika Nwosu</strong><small>Operations Lead</small></span></span><b>₦400,000</b></div>
+        <div class="preview-row"><span><i class="preview-avatar gold">YK</i><span><strong>Yusuf Kabir</strong><small>Customer Success</small></span></span><b>₦250,000</b></div>
+        <div class="preview-foot"><span>● Demo workspace</span><span>NGN → USDC (illustrative)</span></div>
+      </div>
+    </div>
+    <div class="landing-proof">
+      <div><strong>01</strong><span>Organise your team</span></div>
+      <div><strong>02</strong><span>Prepare payroll in NGN</span></div>
+      <div><strong>03</strong><span>Review Stellar payments</span></div>
+    </div>
+    <div class="landing-lower">
+      <div><p class="landing-eyebrow">PAYMENTS-FIRST PAYROLL</p><h2>Clarity before every payment.</h2></div>
+      <p>Review employee records, check payroll totals, save a batch and track payment status in one simple workspace. Wallet signing is available on Testnet for supported assets.</p>
+    </div>
+    <footer class="landing-footer"><span>© 2026 WageBridge</span><span>Open source · Built for teams across Africa</span></footer>
+  </section>
+  <div class="app-shell hidden">
     <aside class="sidebar">
       <a class="brand" href="#" aria-label="WageBridge home"><span class="brand-mark">W</span><span>Wage<span class="brand-light">Bridge</span></span></a>
       <div class="workspace-label">WORKSPACE</div>
@@ -37,6 +78,7 @@
         <div class="breadcrumb">Workspace <span>/</span> <strong id="page-crumb">Overview</strong></div>
         <div class="top-actions"><span class="testnet-tag">TESTNET MODE</span><button class="wallet-button" id="connect-wallet">Connect wallet</button></div>
       </header>
+      <div id="demo-banner" class="demo-banner hidden" role="status"><strong>Sample workspace</strong><span>You are viewing fictional demo records. Employee wallets are blank and sample payment rows cannot be submitted.</span><button type="button" id="dismiss-demo-banner" aria-label="Dismiss sample workspace notice">×</button></div>
 
       <section class="view active" id="view-overview">
         <div class="page-heading"><div><p class="eyebrow" id="current-date"></p><h1><span id="greeting-text">Good morning</span><span class="heading-dot">.</span></h1><p class="muted">Here’s what’s happening with your team.</p></div><button class="primary-button" data-goto="payroll">＋ Run payroll</button></div>
