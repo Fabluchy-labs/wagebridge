@@ -1,0 +1,139 @@
+use super::*;
+use soroban_sdk::{testutils::Address as _, token::StellarAssetClient};
+
+#[test]
+fn executes_payroll_and_blocks_replay() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let contract_id = env.register(WageBridgePayroll, ());
+    let employer = Address::generate(&env);
+    let recipient_one = Address::generate(&env);
+    let recipient_two = Address::generate(&env);
+    let token_admin = Address::generate(&env);
+    let token_id = env.register_stellar_asset_contract(token_admin.clone());
+
+    let token_admin_client = StellarAssetClient::new(&env, &token_id);
+    token_admin_client.mint(&employer, &1_000);
+
+    let client = WageBridgePayrollClient::new(&env, &contract_id);
+    let batch_id = String::from_str(&env, "nov-2026");
+    let payments = Vec::from_array(
+        &env,
+        [
+            Payment { recipient: recipient_one.clone(), amount: 250 },
+            Payment { recipient: recipient_two.clone(), amount: 300 },
+        ],
+    );
+
+    client.execute_payroll(&employer, &token_id, &batch_id, &payments);
+
+    let token = TokenClient::new(&env, &token_id);
+    assert_eq!(token.balance(&recipient_one), 250);
+    assert_eq!(token.balance(&recipient_two), 300);
+    assert_eq!(token.balance(&employer), 450);
+    assert!(client.is_batch_processed(&employer, &batch_id));
+}
+
+#[test]
+#[should_panic(expected = "payroll batch already processed")]
+fn rejects_replaying_a_processed_batch() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let contract_id = env.register(WageBridgePayroll, ());
+    let employer = Address::generate(&env);
+    let recipient = Address::generate(&env);
+    let token_admin = Address::generate(&env);
+    let token_id = env.register_stellar_asset_contract(token_admin);
+    StellarAssetClient::new(&env, &token_id).mint(&employer, &500);
+
+    let client = WageBridgePayrollClient::new(&env, &contract_id);
+    let batch_id = String::from_str(&env, "replay-test");
+    let payments = Vec::from_array(
+        &env,
+        [Payment { recipient, amount: 100 }],
+    );
+
+    client.execute_payroll(&employer, &token_id, &batch_id, &payments);
+    // The second invocation must fail before making another token transfer.
+    client.execute_payroll(&employer, &token_id, &batch_id, &payments);
+}
+
+#[test]
+#[should_panic]
+fn rejects_payroll_without_employer_authorization() {
+    // Deliberately do not mock authorization. A funded employer and valid
+    // token ensure the invocation can only fail because require_auth is unmet.
+    let env = Env::default();
+    let contract_id = env.register(WageBridgePayroll, ());
+    let employer = Address::generate(&env);
+    let recipient = Address::generate(&env);
+    let token_admin = Address::generate(&env);
+    let token_id = env.register_stellar_asset_contract(token_admin);
+    StellarAssetClient::new(&env, &token_id).mint(&employer, &500);
+
+    let client = WageBridgePayrollClient::new(&env, &contract_id);
+    let payments = Vec::from_array(
+        &env,
+        [Payment { recipient, amount: 100 }],
+    );
+
+    client.execute_payroll(
+        &employer,
+        &token_id,
+        &String::from_str(&env, "unauthorized-test"),
+        &payments,
+    );
+}
+
+#[test]
+#[should_panic(expected = "payment amount must be positive")]
+fn rejects_zero_amount() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let contract_id = env.register(WageBridgePayroll, ());
+    let employer = Address::generate(&env);
+    let recipient = Address::generate(&env);
+    let token = Address::generate(&env);
+    let client = WageBridgePayrollClient::new(&env, &contract_id);
+    let payments = Vec::from_array(
+        &env,
+        [Payment { recipient, amount: 0 }],
+    );
+
+    client.execute_payroll(
+        &employer,
+        &token,
+        &String::from_str(&env, "bad-zero"),
+        &payments,
+    );
+}
+
+#[test]
+#[should_panic(expected = "duplicate payroll recipient")]
+fn rejects_duplicate_recipients() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let contract_id = env.register(WageBridgePayroll, ());
+    let employer = Address::generate(&env);
+    let recipient = Address::generate(&env);
+    let token = Address::generate(&env);
+    let client = WageBridgePayrollClient::new(&env, &contract_id);
+    let payments = Vec::from_array(
+        &env,
+        [
+            Payment { recipient: recipient.clone(), amount: 100 },
+            Payment { recipient, amount: 200 },
+        ],
+    );
+
+    client.execute_payroll(
+        &employer,
+        &token,
+        &String::from_str(&env, "bad-duplicate"),
+        &payments,
+    );
+}
