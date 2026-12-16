@@ -6,6 +6,17 @@
 
 WageBridge is an open-source payroll workspace for teams that pay and manage people across borders. It helps operators organise employee records, calculate payroll in NGN, prepare Stellar-based digital payments and review each payment's status. The current demo is intentionally Testnet-only and does not provide NGN cash-out or an offramp.
 
+## Technology stack
+
+- **Frontend:** JavaScript / TypeScript tooling, HTML and CSS.
+- **Smart contracts:** Rust with the Soroban SDK (workspace at `Cargo.toml`; contract at `contracts/payroll/`).
+- **Stellar integration:** Stellar SDK, Freighter wallet and Horizon Testnet.
+- **Testing and CI:** Node.js tests plus Rust `cargo test` and Soroban contract build in GitHub Actions.
+
+The Rust/Soroban payroll contract is a separate on-chain component. It supports employer-authorized batches of up to 50 token transfers, validates recipients and positive amounts, blocks replayed batch IDs, and emits a compact payroll batch event. Its unit tests cover authorization, duplicate recipients, invalid amounts, replay protection, insufficient-balance rollback and batch-size boundaries.
+
+**Contract status:** Rust contract tests and build run in CI. The contract has **not yet been deployed to Stellar Testnet or integrated into the browser payment flow**. The current browser payment flow still uses the Stellar SDK and Freighter directly. The contract is experimental and unaudited; do not use it with real funds.
+
 ## Current MVP
 
 - Public landing page with a one-click, clearly labelled sample workspace.
@@ -36,7 +47,14 @@ Run the unit tests with Node.js 20 or later:
 npm test
 ```
 
-A compatible browser wallet extension such as Freighter is required for the on-chain Testnet signing flow.
+To work on the Soroban contract, use Rust/Cargo (Rust 1.84 or later) from the repository root:
+
+```bash
+cargo test -p wagebridge-payroll
+stellar contract build --package wagebridge-payroll
+```
+
+A compatible browser wallet extension such as Freighter is required for the current browser-based Testnet signing flow.
 
 ## Stellar Testnet payment setup
 
@@ -47,7 +65,7 @@ A compatible browser wallet extension such as Freighter is required for the on-c
 5. Enter a verified manual NGN-per-token conversion rate on the Payroll screen. This is an operator-provided rate, not a live FX quote.
 6. Record the payroll batch and choose **Pay on Testnet** for each employee. Review and approve each transaction in Freighter.
 
-The integration targets Stellar Testnet only. It builds a Stellar payment operation, asks Freighter to sign it, and submits the signed transaction to the public Testnet Horizon endpoint. Recipients must have the relevant asset trustline. Native XLM payments do not require an asset issuer.
+The current browser integration targets Stellar Testnet. It builds a Stellar payment operation, asks Freighter to sign it, and submits the signed transaction to the public Testnet Horizon endpoint. Recipients must have the relevant asset trustline. Native XLM payments do not require an asset issuer.
 
 For a complete step-by-step test using Freighter and Testnet XLM, see the [Stellar Testnet payment walkthrough](./TESTNET_PAYMENT_WALKTHROUGH.md).
 
@@ -65,9 +83,9 @@ See [ROADMAP.md](./ROADMAP.md) for planned backend, security, compliance and pro
 
 Contributions are welcome! You can help improve WageBridge through bug fixes, testing, accessibility improvements, documentation and new features.
 
-- "Browse open issues" (https://github.com/Fabluchy-labs/wagebridge/issues)
-- "Read the contribution guide" (./CONTRIBUTING.md)
-- "Review the project roadmap" (./ROADMAP.md)
+- [Browse open issues](https://github.com/Fabluchy-labs/wagebridge/issues)
+- [Read the contribution guide](./CONTRIBUTING.md)
+- [Review the project roadmap](./ROADMAP.md)
 
 Please read the contribution guide before submitting a pull request.
 
