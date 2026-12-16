@@ -28,4 +28,6 @@ cargo test -p wagebridge-payroll
 stellar contract build --package wagebridge-payroll
 ```
 
+The current unit tests cover successful transfers, replay rejection, missing employer authorization, zero amounts, and duplicate recipients. Insufficient-balance rollback, maximum-batch boundaries, event assertions, and long-term storage-expiry restoration still need dedicated tests.
+
 Run tests before any Testnet deployment. Never use real funds with this experimental contract.
