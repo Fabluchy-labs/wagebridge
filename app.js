@@ -1,4 +1,4 @@
-import { calculatePayroll, formatNaira, validateEmployee, toCsv, getPaymentErrorInfo, getEmployeeSearchState, createPaymentLock, isStellarTestnet, createPendingPayments } from "./payroll.js";
+import { calculatePayroll, formatNaira, validateEmployee, toCsv, getPaymentErrorInfo, getEmployeeSearchState, createPaymentLock, isStellarTestnet, createPendingPayments, checkRecipientAssetTrustline } from "./payroll.js";
 
 const STORAGE_KEY = "wagebridge.workspace.v1";
 const state = loadState();
@@ -172,6 +172,12 @@ async function sendTestnetPayment(employee, batch) {
 
     const { Horizon, Networks, Asset, Operation, TransactionBuilder, BASE_FEE } = await import("https://esm.sh/@stellar/stellar-sdk@16.4.1?bundle&target=es2022");
     const server = new Horizon.Server("https://horizon-testnet.stellar.org");
+    const recipientCheck = await checkRecipientAssetTrustline(server, employee.wallet, code, issuer);
+    if (!recipientCheck.ok) {
+      const error = new Error(recipientCheck.reason);
+      error.code = recipientCheck.reason;
+      throw error;
+    }
     const source = await server.loadAccount(connectedAddress);
     const asset = code === "XLM" ? Asset.native() : new Asset(code, issuer);
     const tx = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
