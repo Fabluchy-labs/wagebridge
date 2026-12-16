@@ -1,39 +1,42 @@
 # WageBridge Roadmap
 
-## Delivered in the current MVP branch
+WageBridge is being developed as a **payments-first payroll workspace** for remote and distributed teams. The near-term goal is a clear, demonstrable Stellar Testnet payroll flow—not an unverified promise of production payments or NGN cash-out.
 
-- [x] Browser-based payroll dashboard.
-- [x] Employee create, edit, search and remove workflows.
-- [x] Monthly payroll totals and batch recording.
-- [x] Payment history and CSV export.
-- [x] Local browser persistence for demo data.
-- [x] Stellar Testnet payment construction and Freighter signing flow.
-- [x] Configurable asset issuer and manual conversion-rate input.
-- [x] Basic payroll calculation tests.
+## Phase 1 — Reviewer-ready product experience
+- [x] Public product landing page with clear payments-first positioning.
+- [x] One-click sample workspace with fictional, non-payable employee and payment records.
+- [x] Empty-workspace path for operators who want to start from scratch.
+- [x] Public README, contribution guide, security policy and scoped contributor issues.
+- [ ] Add product screenshots and a short demo walkthrough.
+- [ ] Validate the live deployment after each release.
 
-## Reliable business application
+## Phase 2 — Safer Stellar payroll payments
+- [ ] Add recipient account and asset trustline preflight checks before building a payment.
+- [ ] Strengthen duplicate-payment protection with durable idempotency beyond browser memory.
+- [ ] Verify submitted transaction results and reconcile batch/payment statuses after network confirmation.
+- [ ] Support additional compatible Stellar wallets through a maintained wallet adapter.
+- [ ] Add automated end-to-end coverage against Stellar Testnet.
+- [ ] Restrict the first documented payroll asset flow to a verified Stellar USDC Testnet asset; keep issuer details configurable and independently verified.
 
-- [ ] Backend API and persistent database.
-- [ ] Employer registration, authentication and organization workspaces.
-- [ ] Role-based access controls and audit logs.
-- [ ] Employee import, bulk editing and payroll approval workflow.
-- [ ] Configurable pay schedules, deductions, tax and pension rules by jurisdiction.
-- [ ] Payroll receipts and downloadable payslips.
+## Phase 3 — Reliable payroll operations
+- [ ] Integrate a reputable FX data provider and store the quote, source and timestamp with each payroll batch.
+- [ ] Add a backend API and persistent database.
+- [ ] Add employer authentication, organisation workspaces and role-based access controls.
+- [ ] Add audit logs, approval workflows and secure employee-data handling.
+- [ ] Add payroll receipts, payslips and operational reporting.
 
-## Payments and security
+## Phase 4 — NGN payout partner research
+- [ ] Identify and assess licensed payout partners that explicitly support Stellar USDC settlement and NGN disbursement.
+- [ ] Validate KYC, liquidity, fees, settlement times, supported corridors and regulatory responsibilities.
+- [ ] Integrate cash-out only after a partner agreement and compliance review are in place.
 
-- [ ] Automated integration tests against Stellar Testnet.
-- [ ] Verify submitted transactions and reconcile payments after network confirmation.
-- [ ] Support payment retries, idempotency and partial batch failures.
-- [ ] Add verified asset registry and safer exchange-rate sourcing.
-- [ ] Independent security review and threat modelling.
-- [ ] Secure handling of employee personal data and regulatory assessment.
+**Offramp status:** Not available in the current MVP. A Stellar USDC payment and a USDC-to-NGN cash-out are separate services; WageBridge does not currently convert or withdraw funds to Nigerian bank accounts.
 
 ## Production readiness
-
+- [ ] Independent security review and threat modelling.
+- [ ] Monitoring, alerting, backups and incident runbooks.
+- [ ] Country-by-country legal and compliance assessment.
 - [ ] Production network support behind explicit deployment controls.
-- [ ] Monitoring, alerting, backups and operational runbooks.
-- [ ] Compliance review for supported countries and payment corridors.
 - [ ] User research and accessibility review.
 
-Features in the MVP are not a claim of production readiness. Production deployment requires the backend, security, compliance and operational work above.
+Items marked complete describe the current repository experience only. The application remains an early-stage Testnet MVP and must not be used with real funds or sensitive employee information.
