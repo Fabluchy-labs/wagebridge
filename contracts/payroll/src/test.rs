@@ -36,6 +36,31 @@ fn executes_payroll_and_blocks_replay() {
 }
 
 #[test]
+#[should_panic(expected = "payroll batch already processed")]
+fn rejects_replaying_a_processed_batch() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let contract_id = env.register(WageBridgePayroll, ());
+    let employer = Address::generate(&env);
+    let recipient = Address::generate(&env);
+    let token_admin = Address::generate(&env);
+    let token_id = env.register_stellar_asset_contract(token_admin);
+    StellarAssetClient::new(&env, &token_id).mint(&employer, &500);
+
+    let client = WageBridgePayrollClient::new(&env, &contract_id);
+    let batch_id = String::from_str(&env, "replay-test");
+    let payments = Vec::from_array(
+        &env,
+        [Payment { recipient, amount: 100 }],
+    );
+
+    client.execute_payroll(&employer, &token_id, &batch_id, &payments);
+    // The second invocation must fail before making another token transfer.
+    client.execute_payroll(&employer, &token_id, &batch_id, &payments);
+}
+
+#[test]
 #[should_panic(expected = "payment amount must be positive")]
 fn rejects_zero_amount() {
     let env = Env::default();
