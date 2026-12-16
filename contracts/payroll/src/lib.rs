@@ -21,14 +21,13 @@ enum DataKey {
 }
 
 #[contractevent]
-pub struct PayrollPayment {
+pub struct PayrollBatch {
     #[topic]
     pub employer: Address,
     #[topic]
-    pub recipient: Address,
     pub batch_id: String,
-    pub amount: i128,
     pub token: Address,
+    pub payment_count: u32,
 }
 
 #[contract]
@@ -80,15 +79,19 @@ impl WageBridgePayroll {
         for i in 0..payments.len() {
             let payment = payments.get(i).unwrap();
             token_client.transfer(&employer, &payment.recipient, &payment.amount);
-            PayrollPayment {
-                employer: employer.clone(),
-                recipient: payment.recipient,
-                batch_id: batch_id.clone(),
-                amount: payment.amount,
-                token: token.clone(),
-            }
-            .publish(&env);
         }
+
+        // The token contract already emits one standard transfer event per
+        // recipient. Emit one compact payroll-level event for the whole batch
+        // to associate those transfers with the employer and batch ID without
+        // doubling event volume for large payrolls.
+        PayrollBatch {
+            employer: employer.clone(),
+            batch_id: batch_id.clone(),
+            token: token.clone(),
+            payment_count: payments.len(),
+        }
+        .publish(&env);
 
         // Stored only after all transfers succeed. Soroban transaction atomicity
         // rolls this write back if any transfer fails.
