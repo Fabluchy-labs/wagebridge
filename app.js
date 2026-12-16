@@ -5,6 +5,7 @@ const state = loadState();
 const paymentLock = createPaymentLock();
 let connectedAddress = "";
 let toastTimer;
+let employeeFormReturnFocus = null;
 
 function loadState() {
   try {
@@ -62,6 +63,8 @@ function setView(name) {
   document.querySelectorAll(".nav-item").forEach(b => { const current = b.dataset.view === name; b.classList.toggle("active", current); if (current) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   document.querySelector("#page-crumb").textContent = ({ overview:"Overview", employees:"Employees", payroll:"Payroll", payments:"Payment history", settings:"Settings" })[name];
   render();
+  const heading = document.querySelector(`#view-${name} h1`);
+  if (heading) { heading.focus({ preventScroll: true }); heading.scrollIntoView({ behavior: "auto", block: "start" }); }
 }
 function render() { renderOverview(); renderEmployees(); renderPayroll(); renderPayments(); }
 function updateGreeting() {
@@ -86,7 +89,8 @@ function renderOverview() {
 function renderEmployees() {
   const query = (document.querySelector("#employee-search")?.value || "").toLowerCase();
   const filtered = state.employees.filter(e => [e.name,e.email,e.role].some(v => String(v).toLowerCase().includes(query)));
-  document.querySelector("#employee-count").textContent = `${state.employees.length} employee${state.employees.length===1?"":"s"}`;
+  const count = document.querySelector("#employee-count");
+  count.textContent = query ? `${filtered.length} of ${state.employees.length} employees` : `${state.employees.length} employee${state.employees.length===1?"":"s"}`;
   const searchState = getEmployeeSearchState(state.employees.length, filtered.length, query);
   document.querySelector("#employee-empty").classList.toggle("hidden", searchState !== "empty");
   document.querySelector("#employee-no-results").classList.toggle("hidden", searchState !== "no-results");
@@ -105,6 +109,7 @@ function renderPayments() {
   rows.innerHTML = items.map(p => `<tr><td>${new Date(p.createdAt).toLocaleDateString()}</td><td><strong>${escapeHtml(p.employeeName || p.label)}</strong><small>${escapeHtml(p.batchPeriod || "Payroll")}</small></td><td><strong>${escapeHtml(p.amount)}</strong></td><td>${escapeHtml(p.assetCode)}</td><td><span class="status ${p.status==="SUCCESS"?"":p.status==="FAILED"?"failed":"pending"}">${escapeHtml(p.status)}</span>${p.status==="FAILED" && p.error ? `<small class="muted">${escapeHtml(p.error)}</small>` : ""}</td><td>${p.txHash ? `<a class="row-action" href="https://stellar.expert/explorer/testnet/tx/${encodeURIComponent(p.txHash)}" target="_blank" rel="noopener noreferrer">View tx ↗</a>` : (p.status==="PENDING" || p.status==="FAILED") ? `<button class="row-action" data-pay="${p.id}" aria-label="Pay ${escapeHtml(p.employeeName || p.label || "employee")} on Stellar Testnet">Pay on Testnet</button>` : '<span class="muted">Not on-chain</span>'}</td></tr>`).join("");
 }
 function showEmployeeForm(employee) {
+  employeeFormReturnFocus = document.activeElement;
   const form = document.querySelector("#employee-form");
   form.classList.remove("hidden");
   document.querySelector("#employee-form-title").textContent = employee ? "Edit employee" : "Add employee";
@@ -115,6 +120,7 @@ function showEmployeeForm(employee) {
   document.querySelector("#employee-salary").value = employee?.salary || "";
   document.querySelector("#employee-wallet").value = employee?.wallet || "";
   form.scrollIntoView({ behavior:"smooth", block:"center" });
+  document.querySelector("#employee-name").focus({ preventScroll: true });
 }
 function clearEmployeeErrors() {
   document.querySelectorAll("#employee-form .field-error").forEach(el => { el.textContent = ""; el.classList.remove("visible"); });
@@ -131,7 +137,18 @@ function showEmployeeErrors(errors) {
   const first = Object.keys(errors)[0];
   if (first) document.querySelector("#employee-" + first)?.focus();
 }
-function closeEmployeeForm() { document.querySelector("#employee-form").classList.add("hidden"); document.querySelector("#employee-form").reset(); document.querySelector("#employee-id").value=""; clearEmployeeErrors(); }
+function closeEmployeeForm() {
+  document.querySelector("#employee-form").classList.add("hidden");
+  document.querySelector("#employee-form").reset();
+  document.querySelector("#employee-id").value = "";
+  clearEmployeeErrors();
+  const returnTarget = employeeFormReturnFocus;
+  employeeFormReturnFocus = null;
+  requestAnimationFrame(() => {
+    if (returnTarget?.isConnected) returnTarget.focus();
+    else document.querySelector("#open-employee-form")?.focus();
+  });
+}
 function validPublicKey(key) { return /^G[A-Z2-7]{55}$/.test(key); }
 async function connectWallet() {
   try {
