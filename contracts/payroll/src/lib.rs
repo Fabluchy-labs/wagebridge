@@ -92,7 +92,14 @@ impl WageBridgePayroll {
 
         // Stored only after all transfers succeed. Soroban transaction atomicity
         // rolls this write back if any transfer fails.
-        env.storage().persistent().set(&batch_key, &true);
+        let persistent = env.storage().persistent();
+        persistent.set(&batch_key, &true);
+
+        // Keep the replay marker alive for the maximum TTL currently allowed
+        // by the network. Persistent entries can still expire and may need
+        // restoration from the Soroban Expired State Stack after that period.
+        let max_ttl = env.storage().max_ttl();
+        persistent.extend_ttl(&batch_key, max_ttl, max_ttl);
     }
 
     pub fn is_batch_processed(env: Env, employer: Address, batch_id: String) -> bool {
