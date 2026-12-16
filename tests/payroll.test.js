@@ -217,3 +217,57 @@ test("payment errors explain missing recipient account and trustline", async () 
   assert.match(getPaymentErrorInfo(Object.assign(new Error("missing"), { code: "recipient_account_missing" })).message, /does not exist yet/);
   assert.match(getPaymentErrorInfo(Object.assign(new Error("missing"), { code: "recipient_trustline_missing" })).message, /does not have a trustline/);
 });
+
+
+test("handles missing, null, string, zero and negative salaries", () => {
+  assert.equal(calculatePayroll([
+    {},
+    { salary: null },
+    { salary: "1250.50" },
+    { salary: 0 },
+    { salary: -500 },
+    { salary: "not-a-number" }
+  ]), 1250.5);
+});
+
+test("includes only active employees in a mixed active and inactive list", () => {
+  assert.equal(calculatePayroll([
+    { salary: 100, active: true },
+    { salary: 200, active: false },
+    { salary: 300 },
+    { salary: 400, active: false }
+  ]), 400);
+});
+
+test("handles decimal salary precision using an explicit tolerance", () => {
+  const total = calculatePayroll([{ salary: 0.1 }, { salary: 0.2 }, { salary: 0.3 }]);
+  assert.ok(Math.abs(total - 0.6) < Number.EPSILON * 4);
+});
+
+test("sums large salary totals without truncating valid numbers", () => {
+  assert.equal(calculatePayroll([
+    { salary: 100_000_000_000 },
+    { salary: "250000000000" },
+    { salary: 0.5 }
+  ]), 350_000_000_000.5);
+});
+
+test("ignores malformed employee entries and non-finite salaries", () => {
+  assert.equal(calculatePayroll([
+    null,
+    undefined,
+    "not-an-employee",
+    42,
+    { salary: Infinity },
+    { salary: -Infinity },
+    { salary: NaN },
+    { salary: 75 }
+  ]), 75);
+});
+
+test("returns zero when the employee collection is missing or not an array", () => {
+  assert.equal(calculatePayroll(undefined), 0);
+  assert.equal(calculatePayroll(null), 0);
+  assert.equal(calculatePayroll("employees"), 0);
+  assert.equal(calculatePayroll({ length: 1 }), 0);
+});
