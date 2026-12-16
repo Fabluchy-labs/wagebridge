@@ -13,11 +13,41 @@ function loadState() {
       employees: Array.isArray(saved.employees) ? saved.employees : [],
       batches: Array.isArray(saved.batches) ? saved.batches : [],
       payments: Array.isArray(saved.payments) ? saved.payments : [],
-      settings: saved.settings || { assetCode: "USDC", issuer: "" }
+      settings: saved.settings || { assetCode: "USDC", issuer: "" },\n      demoMode: saved.demoMode === true
     };
-  } catch { return { employees: [], batches: [], payments: [], settings: { assetCode: "USDC", issuer: "" } }; }
+  } catch { return { employees: [], batches: [], payments: [], settings: { assetCode: "USDC", issuer: "" }, demoMode: false }; }
 }
 function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function seedDemoWorkspace() {
+  if (state.employees.length || state.batches.length || state.payments.length) return false;
+  const createdAt = "2026-11-30T10:00:00.000Z";
+  const employees = [
+    { id:"demo-ada", name:"Ada Okafor", email:"ada@example.test", role:"Product Designer", salary:450000, wallet:"", active:true },
+    { id:"demo-daniel", name:"Daniel Musa", email:"daniel@example.test", role:"Software Engineer", salary:350000, wallet:"", active:true },
+    { id:"demo-chika", name:"Chika Nwosu", email:"chika@example.test", role:"Operations Lead", salary:400000, wallet:"", active:true },
+    { id:"demo-yusuf", name:"Yusuf Kabir", email:"yusuf@example.test", role:"Customer Success", salary:250000, wallet:"", active:true }
+  ];
+  const batch = { id:"demo-batch-nov-2026", period:"2026-11", employeeCount:4, totalNgn:1450000, assetCode:"USDC", exchangeRate:1500, createdAt, employeeIds:employees.map(employee=>employee.id), isDemo:true };
+  state.employees = employees;
+  state.batches = [batch];
+  state.payments = employees.map((employee,index) => ({
+    id:batch.id + ":" + employee.id, employeeId:employee.id, batchId:batch.id,
+    employeeName:employee.name, amount:["300.0000000","233.3333333","266.6666667","166.6666667"][index],
+    assetCode:"USDC", status:"DEMO", txHash:"", createdAt, batchPeriod:batch.period,
+    error:"", errorCode:"", isDemo:true
+  }));
+  state.demoMode = true;
+  persist();
+  return true;
+}
+function openDashboard(withSampleData) {
+  if (withSampleData && !state.employees.length && !state.batches.length && !state.payments.length) seedDemoWorkspace();
+  document.querySelector("#marketing-landing").classList.add("hidden");
+  document.querySelector(".app-shell").classList.remove("hidden");
+  document.querySelector("#demo-banner").classList.toggle("hidden", !state.demoMode);
+  render();
+  window.scrollTo({ top:0, behavior:"instant" });
+}
 function escapeHtml(value="") {
   return String(value).replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
 }
@@ -166,6 +196,10 @@ async function sendTestnetPayment(employee, batch) {
     persist(); render(); toast(failure.message);
   } finally { release(); }
 }
+document.querySelector("#start-sample-demo").addEventListener("click", () => openDashboard(true));
+document.querySelector("#open-empty-dashboard").addEventListener("click", () => openDashboard(false));
+document.querySelector("#dismiss-demo-banner").addEventListener("click", () => document.querySelector("#demo-banner").classList.add("hidden"));
+if (state.demoMode) document.querySelector("#demo-banner").classList.remove("hidden");
 document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
 document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => setView(b.dataset.goto)));
 document.querySelector("#open-employee-form").addEventListener("click", () => showEmployeeForm());
