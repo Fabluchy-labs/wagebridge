@@ -13,7 +13,8 @@ function loadState() {
       employees: Array.isArray(saved.employees) ? saved.employees : [],
       batches: Array.isArray(saved.batches) ? saved.batches : [],
       payments: Array.isArray(saved.payments) ? saved.payments : [],
-      settings: saved.settings || { assetCode: "USDC", issuer: "" },\n      demoMode: saved.demoMode === true
+      settings: saved.settings || { assetCode: "USDC", issuer: "" },
+      demoMode: saved.demoMode === true
     };
   } catch { return { employees: [], batches: [], payments: [], settings: { assetCode: "USDC", issuer: "" }, demoMode: false }; }
 }
