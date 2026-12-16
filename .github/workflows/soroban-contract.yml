@@ -51,3 +51,11 @@ jobs:
 
       - name: Build Soroban contract
         run: stellar contract build --package wagebridge-payroll
+
+      - name: Upload Testnet deployment WASM
+        uses: actions/upload-artifact@v4
+        with:
+          name: wagebridge-payroll-wasm
+          path: target/wasm32v1-none/release/wagebridge_payroll.wasm
+          if-no-files-found: error
+          retention-days: 7
