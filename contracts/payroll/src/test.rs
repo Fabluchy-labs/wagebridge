@@ -61,6 +61,33 @@ fn rejects_replaying_a_processed_batch() {
 }
 
 #[test]
+#[should_panic]
+fn rejects_payroll_without_employer_authorization() {
+    // Deliberately do not mock authorization. A funded employer and valid
+    // token ensure the invocation can only fail because require_auth is unmet.
+    let env = Env::default();
+    let contract_id = env.register(WageBridgePayroll, ());
+    let employer = Address::generate(&env);
+    let recipient = Address::generate(&env);
+    let token_admin = Address::generate(&env);
+    let token_id = env.register_stellar_asset_contract(token_admin);
+    StellarAssetClient::new(&env, &token_id).mint(&employer, &500);
+
+    let client = WageBridgePayrollClient::new(&env, &contract_id);
+    let payments = Vec::from_array(
+        &env,
+        [Payment { recipient, amount: 100 }],
+    );
+
+    client.execute_payroll(
+        &employer,
+        &token_id,
+        &String::from_str(&env, "unauthorized-test"),
+        &payments,
+    );
+}
+
+#[test]
 #[should_panic(expected = "payment amount must be positive")]
 fn rejects_zero_amount() {
     let env = Env::default();
