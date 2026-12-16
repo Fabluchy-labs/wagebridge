@@ -8,7 +8,8 @@ WageBridge is an open-source payroll workspace for teams that pay and manage peo
 
 ## Current MVP
 
-- Public landing page with a one-click, clearly labelled sample workspace.\n- Employee directory: add, edit, search and remove employees.
+- Public landing page with a one-click, clearly labelled sample workspace.
+- Employee directory: add, edit, search and remove employees.
 - Monthly payroll preview and salary totals in NGN.
 - Payroll batch recording with duplicate-period protection.
 - Payment history with CSV export.
@@ -17,7 +18,11 @@ WageBridge is an open-source payroll workspace for teams that pay and manage peo
 - Configurable asset code and issuer; no unverified USDC issuer is hard-coded.
 - Explicit manual NGN-to-asset conversion rate before a payment is prepared.
 
-## Try the demo\n\nOpen the [live demo](https://wagebridge-chi.vercel.app/) and choose **Explore the sample workspace** to see a populated payroll dashboard. The sample employees and payment rows are fictional; their wallet addresses are intentionally blank and sample payment rows cannot be submitted. Choose **Open dashboard** to start with an empty workspace. Demo records are stored only in your browser.\n\n## Run locally
+## Try the demo
+
+Open the [live demo](https://wagebridge-chi.vercel.app/) and choose **Explore the sample workspace** to see a populated payroll dashboard. The sample employees and payment rows are fictional; their wallet addresses are intentionally blank and sample payment rows cannot be submitted. Choose **Open dashboard** to start with an empty workspace. Demo records are stored only in your browser.
+
+## Run locally
 
 Serve the repository directory over HTTP (do not open `index.html` as a `file://` URL):
 
