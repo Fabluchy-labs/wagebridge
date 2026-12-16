@@ -168,44 +168,51 @@ test("rejects missing or invalid conversion rates when preparing payroll payment
 });
 
 
+
 test("trustline preflight accepts a matching asset code and issuer", async () => {
+  const issuerA = "G" + "A".repeat(55);
+  const issuerB = "G" + "B".repeat(55);
+  const recipient = "G" + "C".repeat(55);
   const server = { loadAccount: async () => ({ balances: [
-    { asset_code: "USDC", asset_issuer: "G${"A".repeat(55)}" },
-    { asset_code: "EURC", asset_issuer: "G${"B".repeat(55)}" }
+    { asset_code: "USDC", asset_issuer: issuerA },
+    { asset_code: "EURC", asset_issuer: issuerB }
   ] }) };
-  const result = await checkRecipientAssetTrustline(server, "G${"C".repeat(55)}", "USDC", "G${"A".repeat(55)}");
+  const result = await checkRecipientAssetTrustline(server, recipient, "USDC", issuerA);
   assert.deepEqual(result, { ok: true, skipped: false });
 });
 
 test("trustline preflight rejects a missing exact asset trustline", async () => {
+  const issuerA = "G" + "A".repeat(55);
+  const issuerB = "G" + "B".repeat(55);
+  const recipient = "G" + "C".repeat(55);
   const server = { loadAccount: async () => ({ balances: [
-    { asset_code: "USDC", asset_issuer: "G${"B".repeat(55)}" }
+    { asset_code: "USDC", asset_issuer: issuerB }
   ] }) };
-  const result = await checkRecipientAssetTrustline(server, "G${"C".repeat(55)}", "USDC", "G${"A".repeat(55)}");
+  const result = await checkRecipientAssetTrustline(server, recipient, "USDC", issuerA);
   assert.deepEqual(result, { ok: false, reason: "recipient_trustline_missing" });
 });
 
 test("trustline preflight skips native XLM without making a Horizon request", async () => {
   const server = { loadAccount: async () => { throw new Error("Should not be called"); } };
-  const result = await checkRecipientAssetTrustline(server, "G${"C".repeat(55)}", "XLM", "");
+  const result = await checkRecipientAssetTrustline(server, "G" + "C".repeat(55), "XLM", "");
   assert.deepEqual(result, { ok: true, skipped: true });
 });
 
 test("trustline preflight identifies a recipient account that does not exist", async () => {
   const server = { loadAccount: async () => { const error = new Error("Not Found"); error.response = { status: 404 }; throw error; } };
-  const result = await checkRecipientAssetTrustline(server, "G${"C".repeat(55)}", "USDC", "G${"A".repeat(55)}");
+  const result = await checkRecipientAssetTrustline(server, "G" + "C".repeat(55), "USDC", "G" + "A".repeat(55));
   assert.deepEqual(result, { ok: false, reason: "recipient_account_missing" });
 });
 
 test("trustline preflight propagates Horizon/network errors", async () => {
   const server = { loadAccount: async () => { throw new Error("Failed to fetch"); } };
   await assert.rejects(
-    checkRecipientAssetTrustline(server, "G${"C".repeat(55)}", "USDC", "G${"A".repeat(55)}"),
+    checkRecipientAssetTrustline(server, "G" + "C".repeat(55), "USDC", "G" + "A".repeat(55)),
     /Failed to fetch/
   );
 });
 
-test("payment errors explain missing recipient account and trustline", () => {
+test("payment errors explain missing recipient account and trustline", async () => {
   const { getPaymentErrorInfo } = await import("../payroll.js");
   assert.match(getPaymentErrorInfo(Object.assign(new Error("missing"), { code: "recipient_account_missing" })).message, /does not exist yet/);
   assert.match(getPaymentErrorInfo(Object.assign(new Error("missing"), { code: "recipient_trustline_missing" })).message, /does not have a trustline/);
