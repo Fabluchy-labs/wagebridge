@@ -6,6 +6,7 @@ use soroban_sdk::{
 };
 
 const MAX_BATCH_SIZE: u32 = 50;
+const MAX_BATCH_ID_LEN: u32 = 64;
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -17,6 +18,7 @@ pub struct Payment {
 #[contracttype]
 #[derive(Clone)]
 enum DataKey {
+    TrustedToken,
     ProcessedBatch(Address, String),
 }
 
@@ -35,11 +37,15 @@ pub struct WageBridgePayroll;
 
 #[contractimpl]
 impl WageBridgePayroll {
-    /// Execute an employer-authorized batch of token payments.
-    ///
-    /// The employer must authorize this contract invocation and the nested
-    /// token transfers. All transfers and the processed-batch marker are part
-    /// of one Soroban transaction: a failed transfer rolls the transaction back.
+    /// Pin one trusted token contract at deployment. This configuration is
+    /// immutable in this version; changing it requires a reviewed upgrade.
+    pub fn __constructor(env: &Env, trusted_token: Address) {
+        env.storage().instance().set(&DataKey::TrustedToken, &trusted_token);
+    }
+
+    /// Execute an employer-authorized batch of payments in the deployment's
+    /// configured token. A failed transfer rolls the entire Soroban
+    /// transaction back, including the replay marker.
     pub fn execute_payroll(
         env: Env,
         employer: Address,
@@ -49,6 +55,18 @@ impl WageBridgePayroll {
     ) {
         employer.require_auth();
 
+        let trusted_token: Address = env
+            .storage()
+            .instance()
+            .get(&DataKey::TrustedToken)
+            .expect("trusted token not configured");
+        if token != trusted_token {
+            panic!("untrusted token");
+        }
+
+        if batch_id.is_empty() || batch_id.len() > MAX_BATCH_ID_LEN {
+            panic!("invalid batch id length");
+        }
         if payments.is_empty() || payments.len() > MAX_BATCH_SIZE {
             panic!("invalid batch size");
         }
@@ -75,32 +93,25 @@ impl WageBridgePayroll {
             }
         }
 
-        let token_client = TokenClient::new(&env, &token);
+        let token_client = TokenClient::new(&env, &trusted_token);
         for i in 0..payments.len() {
             let payment = payments.get(i).unwrap();
             token_client.transfer(&employer, &payment.recipient, &payment.amount);
         }
 
-        // The token contract already emits one standard transfer event per
-        // recipient. Emit one compact payroll-level event for the whole batch
-        // to associate those transfers with the employer and batch ID without
-        // doubling event volume for large payrolls.
         PayrollBatch {
             employer: employer.clone(),
             batch_id: batch_id.clone(),
-            token: token.clone(),
+            token: trusted_token,
             payment_count: payments.len(),
         }
         .publish(&env);
 
-        // Stored only after all transfers succeed. Soroban transaction atomicity
-        // rolls this write back if any transfer fails.
         let persistent = env.storage().persistent();
         persistent.set(&batch_key, &true);
 
-        // Keep the replay marker alive for the maximum TTL currently allowed
-        // by the network. Persistent entries can still expire and may need
-        // restoration from the Soroban Expired State Stack after that period.
+        // Persistent replay markers can still be archived after their TTL.
+        // They may require restoration from the Soroban Expired State Stack.
         let max_ttl = env.storage().max_ttl();
         persistent.extend_ttl(&batch_key, max_ttl, max_ttl);
     }
