@@ -51,6 +51,28 @@ export function isStellarTestnet(networkInfo, expectedPassphrase) {
     && networkInfo.networkPassphrase === expectedPassphrase;
 }
 
+export async function checkRecipientAssetTrustline(server, recipientAddress, assetCode, issuer) {
+  const code = String(assetCode || "").trim().toUpperCase();
+  if (code === "XLM") return { ok: true, skipped: true };
+  if (!code || !issuer) throw new Error("A credit asset code and issuer are required for a trustline check.");
+
+  let account;
+  try {
+    account = await server.loadAccount(recipientAddress);
+  } catch (error) {
+    const status = error?.response?.status ?? error?.status;
+    if (status === 404) return { ok: false, reason: "recipient_account_missing" };
+    throw error;
+  }
+
+  const hasTrustline = Array.isArray(account?.balances) && account.balances.some(balance =>
+    balance.asset_code === code && balance.asset_issuer === issuer
+  );
+  return hasTrustline
+    ? { ok: true, skipped: false }
+    : { ok: false, reason: "recipient_trustline_missing" };
+}
+
 export function toCsv(rows) {
   return rows.map(row => row.map(value => {
     const text = String(value ?? "");
@@ -67,6 +89,12 @@ export function getPaymentErrorInfo(error) {
   const searchable = [transactionCode, ...operationCodes, rawMessage].join(" ").toLowerCase();
   const code = operationCodes[0] || transactionCode || "unknown";
 
+  if (error?.code === "recipient_account_missing") {
+    return { code: "recipient_account_missing", message: "The employee's Stellar Testnet account does not exist yet. Ask them to activate it on Testnet, then retry." };
+  }
+  if (error?.code === "recipient_trustline_missing") {
+    return { code: "recipient_trustline_missing", message: "The employee's wallet does not have a trustline for this exact asset and issuer. Ask them to add it on Stellar Testnet, then retry." };
+  }
   if (/reject|declin|user cancel|cancelled|canceled|denied/.test(searchable)) {
     return { code: code === "unknown" ? "user_rejected" : code, message: "You cancelled the wallet request. No payment was sent. Try again when you are ready." };
   }
