@@ -1,7 +1,11 @@
 export function calculatePayroll(employees) {
-  return employees
-    .filter(employee => employee.active !== false)
-    .reduce((total, employee) => total + Math.max(0, Number(employee.salary) || 0), 0);
+  if (!Array.isArray(employees)) return 0;
+
+  return employees.reduce((total, employee) => {
+    if (!employee || typeof employee !== "object" || employee.active === false) return total;
+    const salary = Number(employee.salary);
+    return total + (Number.isFinite(salary) && salary > 0 ? salary : 0);
+  }, 0);
 }
 
 export function formatNaira(amount) {
