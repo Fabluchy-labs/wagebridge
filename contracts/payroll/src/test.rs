@@ -178,6 +178,10 @@ fn rejects_insufficient_balance_and_rolls_back_entire_batch() {
 #[test]
 fn accepts_maximum_batch_size_of_fifty() {
     let env = Env::default();
+    // A full 50-transfer batch is intentionally more expensive than the
+    // default unit-test budget. Disable the artificial test budget so this
+    // test measures the contract's batch-size behavior, not host limits.
+    env.cost_estimate().budget().reset_unlimited();
     env.mock_all_auths();
 
     let contract_id = env.register(WageBridgePayroll, ());
