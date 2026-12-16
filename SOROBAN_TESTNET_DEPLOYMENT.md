@@ -1,6 +1,6 @@
 # Soroban Testnet deployment preparation
 
-This guide deploys the experimental WageBridge payroll contract to **Stellar Testnet only**. Deployment publishes code; it does not connect the browser app to the contract or move payroll funds.
+This guide deploys the experimental WageBridge payroll contract to **Stellar Testnet only**. Deployment publishes code and initializes its immutable trusted-token setting; it does not connect the browser app to the contract or move payroll funds.
 
 ## Safety and prerequisites
 
@@ -8,7 +8,7 @@ This guide deploys the experimental WageBridge payroll contract to **Stellar Tes
 - Never paste a secret key, recovery phrase or wallet export into GitHub, chat, an issue, a pull request or a browser form.
 - Keep the contract marked experimental and unaudited.
 - Do not use this contract for real payroll.
-- The contract accepts a token contract address from the caller. Verify the token contract and issuer independently before any invocation.
+- The trusted token contract address is fixed at deployment and cannot be changed through a public method in this contract version. Select and independently verify the exact Testnet token contract and issuer before deployment. Do not assume a token address from a name or ticker.
 
 You need Rust, the `wasm32v1-none` target and the Stellar CLI. The repository's GitHub Actions workflow tests and builds the contract and publishes the WASM file as the short-lived artifact `wagebridge-payroll-wasm` (7-day retention).
 
@@ -32,7 +32,7 @@ Do not continue if the tests or build fail.
 ## Option B: use the GitHub Actions artifact
 
 1. Open the repository's **Actions** tab.
-2. Open the successful **Soroban payroll contract** run for the deployment-preparation branch.
+2. Open the successful **Soroban payroll contract** run for this branch.
 3. In **Artifacts**, download `wagebridge-payroll-wasm`.
 4. Extract the ZIP and confirm it contains `wagebridge_payroll.wasm`.
 
@@ -43,8 +43,7 @@ The artifact is a build output, not a deployment. It expires after 7 days; rerun
 Use the Stellar CLI to create a dedicated Testnet identity and fund it:
 
 ```bash
-stellar keys generate wagebridge-deployer --network testnet
-stellar keys fund wagebridge-deployer --network testnet
+stellar keys generate wagebridge-deployer --network testnet --fund
 stellar keys address wagebridge-deployer
 ```
 
@@ -52,18 +51,22 @@ The address command prints the public `G…` address. Keep the identity's secret
 
 ## Deploy the contract
 
-From the repository root, after the WASM file is available at the expected path:
+First, independently verify the intended Testnet token contract address (a `C…` address) and its issuer. The contract will accept **only this exact token contract** for all payroll batches. The setting is immutable in this version; choosing the wrong token requires deploying a new contract.
+
+Pass the trusted token address as the constructor argument after `--`:
 
 ```bash
 stellar contract deploy \
   --wasm target/wasm32v1-none/release/wagebridge_payroll.wasm \
-  --source wagebridge-deployer \
-  --network testnet
+  --source-account wagebridge-deployer \
+  --network testnet \
+  -- \
+  --trusted-token <VERIFIED_TESTNET_TOKEN_CONTRACT_ID>
 ```
 
-The CLI returns a contract ID beginning with `C`. Save that public contract ID in your project notes. It is not a secret. Record the deployment transaction hash as well if the CLI displays it.
+The CLI returns a contract ID beginning with `C`. Save that public contract ID in your project notes. Record the deployment transaction hash as well if the CLI displays it.
 
-**Stop after deployment.** Do not call `execute_payroll` yet. The browser app still uses direct Stellar payment operations; it does not invoke this contract. The contract also needs a carefully reviewed token/asset configuration and wallet authorization flow before it can be used for any test payroll.
+**Stop after deployment.** Do not call `execute_payroll` yet. The browser app still uses direct Stellar payment operations; it does not invoke this contract. Token issuer controls, trustlines, wallet authorization and the browser integration still require separate review and Testnet validation.
 
 ## Verify the deployed interface
 
@@ -79,8 +82,9 @@ Confirm that the interface includes:
 
 - `execute_payroll(employer, token, batch_id, payments)`
 - `is_batch_processed(employer, batch_id)`
+- A constructor that accepts `trusted_token: Address`
 
-The `payments` argument is a vector of `Payment` values, each containing a recipient address and a positive integer amount in the token's smallest units.
+The `payments` argument is a vector of `Payment` values, each containing a recipient address and a positive integer amount in the token's smallest units. Batch IDs must contain 1–64 bytes.
 
 ## What happens next
 
