@@ -1,0 +1,48 @@
+name: Soroban payroll contract
+
+on:
+  push:
+    branches:
+      - main
+      - feature/soroban-payroll-contract
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "contracts/payroll/**"
+      - ".github/workflows/soroban-contract.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "contracts/payroll/**"
+      - ".github/workflows/soroban-contract.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    name: Test and build Soroban contract
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run contract unit tests
+        run: cargo test -p wagebridge-payroll
+
+      - name: Install Stellar CLI
+        run: cargo install --locked stellar-cli
+
+      - name: Build Soroban contract
+        run: stellar contract build --package wagebridge-payroll
