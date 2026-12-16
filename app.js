@@ -46,7 +46,7 @@ function openDashboard(withSampleData) {
   document.querySelector(".app-shell").classList.remove("hidden");
   document.querySelector("#demo-banner").classList.toggle("hidden", !state.demoMode);
   render();
-  window.scrollTo({ top:0, behavior:"instant" });
+  window.scrollTo({ top:0, behavior:"auto" });
 }
 function escapeHtml(value="") {
   return String(value).replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
