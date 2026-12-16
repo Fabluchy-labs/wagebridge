@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/soroban-payroll-contract
+      - security/*
     paths:
       - "Cargo.toml"
       - "Cargo.lock"
