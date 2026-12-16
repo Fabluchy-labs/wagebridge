@@ -2,13 +2,13 @@
 
 **Live demo:** [https://wagebridge-chi.vercel.app/](https://wagebridge-chi.vercel.app/)
 
-**Payroll management for African businesses, with Stellar-powered cross-border payment rails.**
+**Payments-first payroll for remote and distributed teams, with Stellar Testnet support.**
 
-WageBridge is an open-source project focused on helping businesses manage employees, prepare payroll and make transparent digital payments using the Stellar network.
+WageBridge is an open-source payroll workspace for teams that pay and manage people across borders. It helps operators organise employee records, calculate payroll in NGN, prepare Stellar-based digital payments and review each payment's status. The current demo is intentionally Testnet-only and does not provide NGN cash-out or an offramp.
 
 ## Current MVP
 
-- Employee directory: add, edit, search and remove employees.
+- Public landing page with a one-click, clearly labelled sample workspace.\n- Employee directory: add, edit, search and remove employees.
 - Monthly payroll preview and salary totals in NGN.
 - Payroll batch recording with duplicate-period protection.
 - Payment history with CSV export.
@@ -17,7 +17,7 @@ WageBridge is an open-source project focused on helping businesses manage employ
 - Configurable asset code and issuer; no unverified USDC issuer is hard-coded.
 - Explicit manual NGN-to-asset conversion rate before a payment is prepared.
 
-## Run locally
+## Try the demo\n\nOpen the [live demo](https://wagebridge-chi.vercel.app/) and choose **Explore the sample workspace** to see a populated payroll dashboard. The sample employees and payment rows are fictional; their wallet addresses are intentionally blank and sample payment rows cannot be submitted. Choose **Open dashboard** to start with an empty workspace. Demo records are stored only in your browser.\n\n## Run locally
 
 Serve the repository directory over HTTP (do not open `index.html` as a `file://` URL):
 
