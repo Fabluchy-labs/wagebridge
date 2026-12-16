@@ -174,3 +174,61 @@ fn rejects_insufficient_balance_and_rolls_back_entire_batch() {
     assert_eq!(token.balance(&recipient_two), 0);
     assert!(!client.is_batch_processed(&employer, &batch_id));
 }
+
+#[test]
+fn accepts_maximum_batch_size_of_fifty() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let contract_id = env.register(WageBridgePayroll, ());
+    let employer = Address::generate(&env);
+    let token_admin = Address::generate(&env);
+    let token_id = env.register_stellar_asset_contract(token_admin);
+    StellarAssetClient::new(&env, &token_id).mint(&employer, &50);
+
+    let mut payments = Vec::new(&env);
+    for _ in 0..50 {
+        payments.push_back(Payment {
+            recipient: Address::generate(&env),
+            amount: 1,
+        });
+    }
+
+    let client = WageBridgePayrollClient::new(&env, &contract_id);
+    let batch_id = String::from_str(&env, "maximum-fifty");
+    client.execute_payroll(&employer, &token_id, &batch_id, &payments);
+
+    let token = TokenClient::new(&env, &token_id);
+    assert_eq!(token.balance(&employer), 0);
+    for i in 0..50 {
+        let payment = payments.get(i).unwrap();
+        assert_eq!(token.balance(&payment.recipient), 1);
+    }
+    assert!(client.is_batch_processed(&employer, &batch_id));
+}
+
+#[test]
+#[should_panic(expected = "invalid batch size")]
+fn rejects_batch_size_of_fifty_one() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let contract_id = env.register(WageBridgePayroll, ());
+    let employer = Address::generate(&env);
+    let token = Address::generate(&env);
+    let mut payments = Vec::new(&env);
+    for _ in 0..51 {
+        payments.push_back(Payment {
+            recipient: Address::generate(&env),
+            amount: 1,
+        });
+    }
+
+    let client = WageBridgePayrollClient::new(&env, &contract_id);
+    client.execute_payroll(
+        &employer,
+        &token,
+        &String::from_str(&env, "too-many-payments"),
+        &payments,
+    );
+}
