@@ -1,6 +1,7 @@
 name: Soroban payroll contract
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
