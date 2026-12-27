@@ -123,6 +123,11 @@ async function previewLatestSorobanBatch() {
     return;
   }
   if (!connectedAddress) { setOutput("Connect your employer Freighter wallet on Stellar Testnet first.", "error"); return; }
+  const currentNetwork = await window.freighterApi?.getNetwork?.();
+  if (!isStellarTestnet(currentNetwork, sorobanPayrollConfig.networkPassphrase)) {
+    setOutput("Simulation blocked: Freighter must still be connected to Stellar Testnet.", "error");
+    return;
+  }
 
   button.disabled = true;
   button.textContent = "Simulating…";
