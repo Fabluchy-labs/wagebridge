@@ -1,0 +1,67 @@
+name: Verify Circle USDC on Stellar Testnet
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/verify-testnet-usdc.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Read-only Soroban USDC verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Stellar SDK
+        run: npm install --no-save @stellar/stellar-sdk@16.4.1
+
+      - name: Query Testnet contract over Soroban RPC
+        run: |
+          node --input-type=module <<'NODE'
+          import { rpc, Networks } from "@stellar/stellar-sdk";
+
+          const contractId = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
+          const server = new rpc.Server("https://soroban-testnet.stellar.org");
+
+          const instance = await server.getContractInstance(contractId);
+          console.log("CONTRACT_INSTANCE:", JSON.stringify(instance, (_, value) =>
+            typeof value === "bigint" ? value.toString() : value
+          ));
+
+          const methods = await server.getContractMethods(contractId, Networks.TESTNET);
+          const methodNames = methods.map((method) => method.name);
+          console.log("METHODS:", JSON.stringify(methodNames));
+
+          const required = ["balance", "decimals", "name", "symbol", "transfer"];
+          const missing = required.filter((name) => !methodNames.includes(name));
+          if (missing.length) {
+            throw new Error("Missing expected SEP-41 methods: " + missing.join(", "));
+          }
+
+          const [decimals, name, symbol] = await Promise.all([
+            server.queryContract(contractId, "decimals", {}, Networks.TESTNET),
+            server.queryContract(contractId, "name", {}, Networks.TESTNET),
+            server.queryContract(contractId, "symbol", {}, Networks.TESTNET),
+          ]);
+
+          console.log("DECIMALS:", JSON.stringify(decimals));
+          console.log("NAME:", JSON.stringify(name));
+          console.log("SYMBOL:", JSON.stringify(symbol));
+
+          const decimalValue = Number(decimals.result);
+          const nameValue = String(name.result);
+          const symbolValue = String(symbol.result);
+
+          if (decimalValue !== 7 || !/USDC/i.test(nameValue) || !/USDC/i.test(symbolValue)) {
+            throw new Error("On-chain metadata does not match expected USDC (7 decimals).");
+          }
+
+          console.log("VERIFICATION_RESULT: PASS — live Testnet RPC confirms SEP-41 token interface and USDC metadata.");
+          NODE
