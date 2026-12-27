@@ -1,4 +1,5 @@
 import { calculatePayroll, formatNaira, validateEmployee, toCsv, getPaymentErrorInfo, getEmployeeSearchState, createPaymentLock, isStellarTestnet, createPendingPayments, checkRecipientAssetTrustline } from "./payroll.js";
+import { simulateSorobanPayroll, sorobanPayrollConfig } from "./soroban.js";
 
 const STORAGE_KEY = "wagebridge.workspace.v1";
 const state = loadState();
@@ -102,6 +103,56 @@ function renderPayroll() {
   list.innerHTML = active.length ? active.map(e => `<div class="payroll-person"><div><strong>${escapeHtml(e.name)}</strong><small>${escapeHtml(e.role)}</small></div><b>${formatNaira(e.salary)}</b></div>`).join("") : '<div class="empty-state"><strong>No active employees yet</strong><p>Add employees before preparing payroll.</p></div>';
   document.querySelector("#payroll-total").textContent = formatNaira(calculatePayroll(active));
 }
+async function previewLatestSorobanBatch() {
+  const button = document.querySelector("#soroban-preview");
+  const output = document.querySelector("#soroban-preview-result");
+  const setOutput = (message, kind = "info") => {
+    output.textContent = message;
+    output.dataset.kind = kind;
+    output.classList.remove("hidden");
+  };
+  const batch = [...state.batches].reverse().find(item => !item.isDemo);
+  if (!batch) { setOutput("Record a real payroll batch before requesting a Soroban simulation.", "error"); return; }
+  if (batch.assetCode !== "USDC" || state.settings.issuer !== sorobanPayrollConfig.trustedTokenIssuer) {
+    setOutput("The deployed contract accepts only its configured Circle USDC Testnet token. Set the asset to USDC and verify the Circle Testnet issuer in Settings.", "error");
+    return;
+  }
+  const batchPayments = state.payments.filter(item => item.batchId === batch.id);
+  if (!batchPayments.length || batchPayments.some(item => item.status === "SUCCESS" || item.isDemo)) {
+    setOutput("This batch has no eligible pending payments to preview, or it contains payments already marked successful.", "error");
+    return;
+  }
+  if (!connectedAddress) { setOutput("Connect your employer Freighter wallet on Stellar Testnet first.", "error"); return; }
+  let currentNetwork;
+  try { currentNetwork = await window.freighterApi?.getNetwork?.(); }
+  catch { setOutput("Could not verify the Freighter network. Reconnect your Testnet wallet and retry.", "error"); return; }
+  if (!isStellarTestnet(currentNetwork, sorobanPayrollConfig.networkPassphrase)) {
+    setOutput("Simulation blocked: Freighter must still be connected to Stellar Testnet.", "error");
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Simulating…";
+  setOutput("Contacting Stellar Soroban Testnet. This is a simulation only; no transaction will be signed or submitted.");
+  try {
+    const payments = batchPayments.map(item => {
+      const employee = state.employees.find(person => person.id === item.employeeId);
+      if (!employee) throw new Error("An employee record for this batch could not be found.");
+      return { recipient: employee.wallet, amount: item.amount };
+    });
+    const result = await simulateSorobanPayroll({ employer: connectedAddress, batchId: batch.id, payments });
+    setOutput(
+      "Simulation successful. " + result.paymentCount + " USDC payment(s) passed contract simulation for batch " + batch.id + ". Nothing was signed, submitted or transferred.",
+      "success"
+    );
+  } catch (error) {
+    setOutput("Soroban simulation did not pass: " + (error?.message || "Unknown simulation error") + ". No transaction was submitted.", "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Preview Soroban contract batch";
+  }
+}
+
 function renderPayments() {
   const rows = document.querySelector("#payment-rows");
   const items = [...state.payments].reverse();
@@ -287,6 +338,7 @@ document.querySelector("#settings-form").addEventListener("submit", e => {
 document.querySelector("#asset-code").value=state.settings.assetCode;
 document.querySelector("#asset-issuer").value=state.settings.issuer;
 document.querySelector("#connect-wallet").addEventListener("click", connectWallet);
+document.querySelector("#soroban-preview").addEventListener("click", previewLatestSorobanBatch);
 document.querySelector("#settings-connect").addEventListener("click", connectWallet);
 document.querySelector("#clear-local-data").addEventListener("click", () => {
   if(!confirm("This permanently clears employees, payroll batches, payment records and settings stored in this browser. Continue?")) return;
