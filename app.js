@@ -1,5 +1,5 @@
 import { calculatePayroll, formatNaira, validateEmployee, toCsv, getPaymentErrorInfo, getEmployeeSearchState, createPaymentLock, isStellarTestnet, createPendingPayments, checkRecipientAssetTrustline } from "./payroll.js";
-import { simulateSorobanPayroll, sorobanPayrollConfig } from "./soroban.js";
+import { simulateSorobanPayroll, authorizeAndSubmitSorobanPayroll, sorobanPayrollConfig } from "./soroban.js";
 
 const STORAGE_KEY = "wagebridge.workspace.v1";
 const state = loadState();
@@ -150,6 +150,86 @@ async function previewLatestSorobanBatch() {
   } finally {
     button.disabled = false;
     button.textContent = "Preview Soroban contract batch";
+  }
+}
+
+
+async function authorizeLatestSorobanBatch() {
+  const button = document.querySelector("#soroban-authorize");
+  const output = document.querySelector("#soroban-preview-result");
+  const setOutput = (message, kind = "info") => {
+    output.textContent = message;
+    output.dataset.kind = kind;
+    output.classList.remove("hidden");
+  };
+  const batch = [...state.batches].reverse().find(item => !item.isDemo);
+  if (!batch) { setOutput("Record a real payroll batch before authorizing a Soroban transaction.", "error"); return; }
+  if (batch.assetCode !== "USDC" || state.settings.issuer !== sorobanPayrollConfig.trustedTokenIssuer) {
+    setOutput("Only the configured Circle USDC Testnet asset can be paid by this contract.", "error"); return;
+  }
+  const batchPayments = state.payments.filter(item => item.batchId === batch.id);
+  if (!batchPayments.length || batchPayments.some(item => item.status === "SUCCESS" || item.isDemo || item.txHash)) {
+    setOutput("This batch contains no eligible pending payments, or at least one payment is already marked successful/on-chain.", "error"); return;
+  }
+  if (!connectedAddress) { setOutput("Connect your employer Freighter wallet on Stellar Testnet first.", "error"); return; }
+  let currentNetwork;
+  try { currentNetwork = await window.freighterApi?.getNetwork?.(); }
+  catch { setOutput("Could not verify the Freighter network. Reconnect your Testnet wallet and retry.", "error"); return; }
+  if (!isStellarTestnet(currentNetwork, sorobanPayrollConfig.networkPassphrase)) {
+    setOutput("Submission blocked: Freighter must be connected to Stellar Testnet.", "error"); return;
+  }
+
+  let payments;
+  try {
+    payments = batchPayments.map(item => {
+      const employee = state.employees.find(person => person.id === item.employeeId);
+      if (!employee) throw new Error("An employee record for this batch could not be found.");
+      return { recipient: employee.wallet, amount: item.amount };
+    });
+  } catch (error) { setOutput(error.message, "error"); return; }
+
+  const total = payments.reduce((sum, item) => sum + Number(item.amount), 0);
+  const summary = [
+    "You are about to request a Soroban payroll transaction on STELLAR TESTNET.",
+    "",
+    "Contract: " + sorobanPayrollConfig.contractId,
+    "Asset: Circle USDC Testnet",
+    "Batch: " + batch.id,
+    "Recipients: " + payments.length,
+    "Total: " + total.toFixed(7) + " USDC",
+    "",
+    "Freighter will ask you to review and sign. If you approve, this submits the entire batch atomically. Continue?"
+  ].join("\\n");
+  if (!window.confirm(summary)) { setOutput("Submission cancelled. No transaction was signed or submitted."); return; }
+
+  button.disabled = true;
+  button.textContent = "Waiting for wallet…";
+  try {
+    setOutput("Requesting Soroban simulation and Freighter approval. Review the contract, token, batch and network in your wallet before approving.");
+    const result = await authorizeAndSubmitSorobanPayroll({
+      employer: connectedAddress,
+      batchId: batch.id,
+      payments,
+      Freighter: window.freighterApi
+    });
+    if (!result.transactionHash) {
+      setOutput("The network returned a result but no transaction hash was available. Check Testnet Explorer before retrying; do not submit this batch again yet.", "error");
+      return;
+    }
+    for (const item of batchPayments) {
+      item.status = "SUCCESS";
+      item.txHash = result.transactionHash;
+      item.error = "";
+      item.errorCode = "";
+    }
+    persist();
+    render();
+    setOutput("Soroban payroll transaction confirmed on Testnet. " + result.paymentCount + " payment(s) were submitted in one atomic batch. Transaction: " + result.transactionHash, "success");
+  } catch (error) {
+    setOutput("Soroban submission failed or was rejected: " + (error?.message || "Unknown wallet/network error") + ". Check the batch on Testnet before retrying, to avoid duplicate submissions.", "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Review & authorize Testnet payroll";
   }
 }
 
@@ -339,6 +419,7 @@ document.querySelector("#asset-code").value=state.settings.assetCode;
 document.querySelector("#asset-issuer").value=state.settings.issuer;
 document.querySelector("#connect-wallet").addEventListener("click", connectWallet);
 document.querySelector("#soroban-preview").addEventListener("click", previewLatestSorobanBatch);
+document.querySelector("#soroban-authorize").addEventListener("click", authorizeLatestSorobanBatch);
 document.querySelector("#settings-connect").addEventListener("click", connectWallet);
 document.querySelector("#clear-local-data").addEventListener("click", () => {
   if(!confirm("This permanently clears employees, payroll batches, payment records and settings stored in this browser. Continue?")) return;
