@@ -15,7 +15,7 @@ WageBridge is an open-source payroll workspace for teams that pay and manage peo
 
 The Rust/Soroban payroll contract is a separate on-chain component. It supports employer-authorized batches of up to 50 token transfers, validates recipients and positive amounts, blocks replayed batch IDs, and emits a compact payroll batch event. Its unit tests cover authorization, duplicate recipients, invalid amounts, replay protection, insufficient-balance rollback and batch-size boundaries.
 
-**Contract status:** Rust contract tests and build run in CI. The contract has **not yet been deployed to Stellar Testnet or integrated into the browser payment flow**. The current browser payment flow still uses the Stellar SDK and Freighter directly. The contract is experimental and unaudited; do not use it with real funds.
+**Contract status:** The Soroban payroll contract is deployed to Stellar Testnet. Its on-chain instance storage was inspected and confirms the expected Circle USDC Testnet Stellar Asset Contract as the immutable `TrustedToken`. The browser now includes a **simulation-only** preview for the latest eligible USDC payroll batch, using Soroban RPC and the deployed contract. The preview does not sign or submit transactions. Actual contract execution and Freighter Soroban authorization are not yet integrated; the existing per-employee Horizon payment flow remains separate. The contract is experimental and unaudited; do not use it with real funds.
 
 ## Current MVP
 
