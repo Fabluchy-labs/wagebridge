@@ -6,7 +6,7 @@ const NETWORK_PASSPHRASE = "Test SDF Network ; September 2015";
 
 export function toStroops7(value) {
   const text = String(value ?? "").trim();
-  if (!/^\\d+(?:\\.\\d{1,7})?$/.test(text)) throw new Error("Payment amount must be a positive decimal with no more than 7 places.");
+  if (!/^\d+(?:\.\d{1,7})?$/.test(text)) throw new Error("Payment amount must be a positive decimal with no more than 7 places.");
   const [whole, fraction = ""] = text.split(".");
   const amount = BigInt(whole) * 10_000_000n + BigInt((fraction + "0000000").slice(0, 7));
   if (amount <= 0n) throw new Error("Payment amount must be greater than zero.");
