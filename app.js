@@ -122,17 +122,17 @@ async function previewLatestSorobanBatch() {
     setOutput("This batch has no eligible pending payments to preview, or it contains payments already marked successful.", "error");
     return;
   }
-  const payments = batchPayments.map(item => {
-    const employee = state.employees.find(person => person.id === item.employeeId);
-    if (!employee) throw new Error("An employee record for this batch could not be found.");
-    return { recipient: employee.wallet, amount: item.amount };
-  });
   if (!connectedAddress) { setOutput("Connect your employer Freighter wallet on Stellar Testnet first.", "error"); return; }
 
   button.disabled = true;
   button.textContent = "Simulating…";
   setOutput("Contacting Stellar Soroban Testnet. This is a simulation only; no transaction will be signed or submitted.");
   try {
+    const payments = batchPayments.map(item => {
+      const employee = state.employees.find(person => person.id === item.employeeId);
+      if (!employee) throw new Error("An employee record for this batch could not be found.");
+      return { recipient: employee.wallet, amount: item.amount };
+    });
     const result = await simulateSorobanPayroll({ employer: connectedAddress, batchId: batch.id, payments });
     setOutput(
       "Simulation successful. " + result.paymentCount + " USDC payment(s) passed contract simulation for batch " + batch.id + ". Nothing was signed, submitted or transferred.",
