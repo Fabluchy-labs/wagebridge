@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { toStroops7, sorobanPayrollConfig } from "../soroban.js";
+import { toStroops7, sorobanPayrollConfig, simulateSorobanPayroll, authorizeAndSubmitSorobanPayroll } from "../soroban.js";
 
 test("converts USDC decimal strings to exact 7-decimal token units", () => {
   assert.equal(toStroops7("1"), 10_000_000n);
@@ -20,4 +20,9 @@ test("pins frontend simulation to the deployed Testnet contract and trusted Circ
   assert.equal(sorobanPayrollConfig.trustedTokenId, "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA");
   assert.equal(sorobanPayrollConfig.trustedTokenIssuer, "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5");
   assert.equal(sorobanPayrollConfig.networkPassphrase, "Test SDF Network ; September 2015");
+});
+
+test("exposes separate simulation and explicit authorization entry points", () => {
+  assert.equal(typeof simulateSorobanPayroll, "function");
+  assert.equal(typeof authorizeAndSubmitSorobanPayroll, "function");
 });
